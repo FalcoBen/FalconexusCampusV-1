@@ -2,7 +2,6 @@ include:
   - path: services/auth/compose.yaml
     project_directory: .
 
-
 name: shared_db
 
 services:

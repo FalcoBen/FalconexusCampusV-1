@@ -1,4 +1,4 @@
-all: build up
+all: db build up migrate
 
 build:
 	docker compose build
@@ -16,13 +16,11 @@ ps:
 	docker compose ps
 
 db:
-	@if docker info >/dev/null 2>&1; then \
-		echo "==> starting PostgreSQL container"; \
-		docker compose up -d --wait postgres; \
-	else \
-		echo "==> Docker unavailable: expecting PostgreSQL on localhost:5432"; \
-	fi
-	npm install --no-audit --no-fund
+	echo "==> starting PostgreSQL container";
+	docker compose up -d --wait postgres;
+
+migrate: 
+	npm install
 	shared/database/auto_migration.sh
 
 clean:

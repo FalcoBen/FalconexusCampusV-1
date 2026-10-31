@@ -6,7 +6,7 @@ set -a; . "$ROOT/.env"; set +a
 
 MODE="${MODE:-deploy}"   # deploy | dev | push
 CFG=prisma/prisma.config.ts
-SERVICES=(chat study fake auth)
+SERVICES=(auth)
 
 for s in "${SERVICES[@]}"; do
   [ -d "prisma/schema/$s" ] || { echo "[!] skip $s"; continue; }

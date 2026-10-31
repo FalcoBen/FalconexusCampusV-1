@@ -2,7 +2,7 @@ generator client {
     provider            = "prisma-client"
     output              = "../../../services/auth/src/generated/prisma"
     moduleFormat        = "cjs"
-    importFileExtension = ""
+    importFileExtension = "js"
 }
 
 datasource db {

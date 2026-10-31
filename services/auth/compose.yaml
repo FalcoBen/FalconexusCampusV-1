@@ -1,0 +1,23 @@
+services:
+  auth:
+    build:
+      context: .
+      dockerfile: services/auth/Dockerfile
+    restart: unless-stopped
+    environment:
+      - .env
+    ports:
+      - "127.0.0.1:${AUTH_PORT:-3333}:3333"
+    expose: ["3333"]
+    networks:
+      - nexus-net
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 320m
+    healthcheck:
+        test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3333/api/health >/dev/null 2>&1 || exit 1"]
+        interval: 10s
+        timeout: 3s
+        retries: 5
+        

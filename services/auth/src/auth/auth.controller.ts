@@ -47,7 +47,6 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.signin(dto, sessionMeta(req));
-    console.log(result.message);
 
     if ('isTwoFactorRequired' in result) {
       res.cookie(TWO_FACTOR_COOKIE, result.challenge_token, twoFactorCookieOptions);

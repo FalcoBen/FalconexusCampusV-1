@@ -9,7 +9,7 @@ async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
   const config = app.get(ConfigService);
 
-  // if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+  if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1); // need to test it
 
   app.enableCors({
     origin: new URL(config.getOrThrow<string>('FRONTEND_REDIRECT_URL')).origin,

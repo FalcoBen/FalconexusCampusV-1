@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     // 0.0.0.0 so the dev server is reachable from outside the container/host
     host: '0.0.0.0',
-    port: Number(process.env.PORT) || 5173,
+    port: Number(process.env.FRONTEND_PORT) || 5173,
     strictPort: true,
     allowedHosts: true,
     // Vite here act as the API gateway 

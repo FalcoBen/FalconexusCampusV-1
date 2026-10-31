@@ -40,7 +40,7 @@ export class TwoFactorService {
       if (!password) {
         throw new BadRequestException('Password confirmation is required to set up 2FA.');
       }
-      const isPasswordValid = await this.passwordHasher.verify(password, user.passwordHash);
+      const isPasswordValid = await this.passwordHasher.verify(password, user.passwordHash); // <-- Use this.passwordHasher
       if (!isPasswordValid) {
         throw new UnauthorizedException('Incorrect password. Please re-enter your password to enable 2FA.');
       }

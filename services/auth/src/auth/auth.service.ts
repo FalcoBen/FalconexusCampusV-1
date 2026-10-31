@@ -312,7 +312,7 @@ export class AuthService implements OnModuleInit {
       });
     }
 
-
+  
     if (user.twoFactor?.isEnabled) {
       return {
         isTwoFactorRequired: true as const,

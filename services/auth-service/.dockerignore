@@ -1,0 +1,8 @@
+node_modules
+dist
+.env
+.env.local
+*.log
+tsconfig.build.tsbuildinfo
+
+services/auth-service/src/generated/

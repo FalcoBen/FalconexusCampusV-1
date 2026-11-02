@@ -1,10 +1,13 @@
-all: build up
+all: build db migrate up
 
 build:
 	docker compose build
 
 db:
-	docker compose up postgres -d
+	docker compose up postgres -d --wait
+
+migrate:
+	shared/database/auto_migration.sh
 
 up:
 	docker compose up -d
@@ -21,6 +24,6 @@ ps:
 clean:
 	docker compose down -v --rmi local
 
-re: clean build up
+re: clean all
 
-.PHONY: all build up down logs ps clean re
+.PHONY: all build db migrate up down logs ps clean re

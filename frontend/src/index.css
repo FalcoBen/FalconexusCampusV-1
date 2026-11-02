@@ -3,6 +3,7 @@
 
 @import "tailwindcss";
 @import "./Pages/chat/liveStudyRoomsPage/chat.css";
+
 @theme {
   --color-on-tertiary-fixed: #410004;
   --color-surface-container: #191f2f;

@@ -3,15 +3,12 @@ import { emojiGroups, placeholderUser } from './data/placeholders.js';
 import { ApiError, chatApi, getUserTag, setUserTag, TAG_KEY } from './api/chatApi.ts';
 import { GatewayClient } from './realtime/gatewayClient.ts';
 
-import "./chat.css" // commented cause it affect the css of the whole app
+import "./chat.css"
 
-// ===== helpers =====
-
-// joins class names, skipping false/null: cx('a', open && 'b') -> 'a b' or 'a'
 const cx = (...classes) => classes.filter(Boolean).join(' ');
 
 const inputClass = 'w-full rounded-lg bg-lowest px-3 py-2 text-sm text-text ring-1 ring-border outline-none placeholder:text-muted focus:ring-2 focus:ring-primary-c';
-const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');   // an input under a Field label
+const fieldInput = cx(inputClass, 'mt-1.5 text-base sm:text-sm');
 
 const statusColors = { online: 'bg-secondary', idle: 'bg-warning', dnd: 'bg-danger' };
 const statusLabels = { online: 'Online', idle: 'Idle', dnd: 'Do not disturb' };
@@ -1097,7 +1094,7 @@ export function LiveStudyRooms() {
             setError(cause instanceof ApiError && cause.status === 401 ? 'This user tag is not known' : errorText(cause, 'Sign-in failed'));
         }
     };
-    const signOut = message => { setMe(null); setError(message); };
+    const signOut = message => { setUserTag(null); setMe(null); setError(message); };
 
     useEffect(() => {
         if (getUserTag()) signIn();
@@ -1511,6 +1508,9 @@ function ChatPage({ me, onSignOut }) {
 
 
     return <div className={cx('react-app h-full', collapsed && 'sidebar-collapsed')}>
+        <button type="button" onClick={onSignOut} className="fixed top-3 right-3 z-40 rounded-lg bg-high px-3 py-2 text-xs font-semibold text-muted shadow-lg hover:bg-highest hover:text-text">
+            Switch user
+        </button>
         {/* <TopBar user={user} onToggleSidebar={() => setCollapsed(v => !v)} /> */}
         {/* <Sidebar collapsed={collapsed} /> */}
         <main className="h-dvh bg-app sm:p-3 lg:px-6">

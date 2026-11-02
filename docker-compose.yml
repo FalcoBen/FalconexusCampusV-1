@@ -28,6 +28,79 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    container_name: nexus_redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    networks:
+      - nexus-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: nexus_kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: CONTROLLER://:9093,INTERNAL://:29092,EXTERNAL://:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+    ports:
+      - "9092:9092"
+    networks:
+      - nexus-net
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  chat-system:
+    build:
+      context: .
+      dockerfile: services/chat_system/Dockerfile
+    container_name: nexus_chat_system
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://chat_user:${CHAT_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=chat&connection_limit=10
+      REDIS_URL: redis://redis:6379
+      KAFKA_BROKERS: kafka:29092
+      CHAT_PORT: 3000
+      GATEWAY_PORT: 3001
+      FRONTEND_ORIGIN: http://localhost:5173
+      GATEWAY_PUBLIC_URL: ws://localhost:3011/gateway
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    ports:
+      - "3010:3000"
+      - "3011:3001"
+    networks:
+      - nexus-net
+
+
+
+
   study-service:
     build:
       context: .
@@ -90,13 +163,20 @@ services:
     environment:
       - VITE_AUTH_URL=http://auth-service:3333
       - VITE_STUDY_URL=http://study-service:3000
+      - VITE_API_URL=http://localhost:3010
+      - VITE_GATEWAY_URL=ws://localhost:3011/gateway
     ports:
       - "5173:5173"
     depends_on:
-      - auth-service
-      - study-service
+      chat-system:
+        condition: service_started
+      auth-service:
+        condition: service_started
+      study-service:
+        condition: service_started
     networks:
       - nexus-net
+
 
 volumes:
   shared_pgdata:

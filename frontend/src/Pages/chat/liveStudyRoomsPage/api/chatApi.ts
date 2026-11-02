@@ -1,16 +1,46 @@
-import type { Collective, Contact, DmPage, Member, Message, MessagePage, Ok, Reaction, Room, User } from './types';
+import type {
+    Collective,
+    Contact,
+    DmPage,
+    Member,
+    Message,
+    MessagePage,
+    Ok,
+    Reaction,
+    Room,
+    User
+} from './types';
 
 export const API_URL: string = (import.meta.env.VITE_API_URL ?? 'http://localhost:3000').replace(/\/$/, '');
 // the team's login writes the tag here; the chat only reads it (ADR 0002)
 export const TAG_KEY = 'chatsystem.user-tag-id';
 
-export const getUserTag = (): string | null => { try { return localStorage.getItem(TAG_KEY); } catch { return null; } };
-export const setUserTag = (tag: string | null) => { try { tag ? localStorage.setItem(TAG_KEY, tag) : localStorage.removeItem(TAG_KEY); } catch { /* storage blocked */ } };
+// export const getUserTag = (): string | null => { try { return localStorage.getItem(TAG_KEY); } catch { return null; } };
+// export const setUserTag = (tag: string | null) => { try { tag ? localStorage.setItem(TAG_KEY, tag) : localStorage.removeItem(TAG_KEY); } catch { /* storage blocked */ } };
+
+export const getUserTag = (): string | null => {
+    try {
+        return localStorage.getItem(TAG_KEY);
+    } catch {
+        return null;
+    }
+}
+export const setUserTag = (tag: string | null) => {
+    try {
+        tag ? localStorage.setItem(TAG_KEY, tag) : localStorage.removeItem(TAG_KEY);
+    } catch {
+
+    }
+}
+
 
 // a non-2xx answer; `message` is the backend's plain-words reason
 export class ApiError extends Error {
     status: number;
-    constructor(status: number, message: string) { super(message); this.name = 'ApiError'; this.status = status; }
+    constructor(status: number, message: string) {
+        super(message); this.name = 'ApiError';
+        this.status = status;
+    }
 }
 
 // the backend's error body is { message } (a string, or a list of strings for validation errors)

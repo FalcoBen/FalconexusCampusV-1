@@ -1,0 +1,202 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../generated/prisma"
+  moduleFormat        = "cjs"
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+  schemas  = ["chat"]
+}
+
+enum ChannelType {
+  TEXT
+  VOICE
+  CATEGORY
+  @@schema("chat")
+}
+
+model User {
+  userId    BigInt  @id @default(autoincrement()) @map("user_id")
+  userTagId String? @unique @map("user_tag_id")
+  username String @unique
+  avatarUrl String? @map("avatar_url")
+  roleTitle String? @map("role_title")
+  currentActivity String? @map("current_activity")
+  lastPresence String? @map("last_presence")
+  guilds Guild[] @relation("GuildOwner")
+  members Member[]
+  messages Message[]
+  reactions Reaction[]
+  friendships Friendship[] @relation("FriendshipUser")
+  friendOf Friendship[] @relation("FriendshipFriend")
+  dmChannels DirectChannelMember[]
+  invitesCreated Invite[]
+  @@map("user")
+  @@schema("chat")
+}
+
+model Guild {
+  guildId BigInt @id @default(autoincrement()) @map("guild_id")
+  name String
+  iconUrl String? @map("icon_url")
+  ownerId BigInt @map("owner_id")
+  memberCount Int @default(0) @map("member_count")
+  owner User @relation("GuildOwner", fields: [ownerId], references: [userId])
+  channels Channel[]
+  members Member[]
+  roles Role[]
+  invites Invite[]
+  @@index([ownerId])
+  @@map("guild")
+  @@schema("chat")
+}
+
+model Channel {
+  channelId BigInt @id @default(autoincrement()) @map("channel_id")
+  guildId BigInt @map("guild_id")
+  name String
+  topic String?
+  icon String?
+  capacity Int @default(100)
+  type ChannelType @default(TEXT)
+  categoryId BigInt? @map("category_id")
+  position Int @default(0)
+  guild Guild @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
+  category Channel? @relation("Category", fields: [categoryId], references: [channelId], onDelete: SetNull)
+  children Channel[] @relation("Category")
+  messages Message[] @relation("ChannelMessages")
+  @@index([guildId, position])
+  @@map("channel")
+  @@schema("chat")
+}
+
+model Member {
+  guildId BigInt @map("guild_id")
+  userId BigInt @map("user_id")
+  nickname String?
+  roleIds Json @default("[]") @map("role_ids")
+  joinedAt DateTime @default(now()) @map("joined_at")
+  voiceChannelId BigInt? @map("voice_channel_id")
+  guild Guild @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  @@id([guildId, userId])
+  @@index([userId])
+  @@map("member")
+  @@schema("chat")
+}
+
+model Role {
+  roleId BigInt @id @default(autoincrement()) @map("role_id")
+  guildId BigInt @map("guild_id")
+  name String
+  permissions BigInt @default(0)
+  position Int @default(0)
+  guild Guild @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
+  @@index([guildId])
+  @@map("role")
+  @@schema("chat")
+}
+
+model Message {
+  messageId BigInt @id @default(autoincrement()) @map("message_id")
+  channelId BigInt? @map("channel_id")
+  dmChannelId BigInt? @map("dm_channel_id")
+  authorId BigInt @map("author_id")
+  content String
+  embeds Json?
+  replyToId BigInt? @map("reply_to_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  editedAt DateTime? @map("edited_at")
+  channel Channel? @relation("ChannelMessages", fields: [channelId], references: [channelId], onDelete: Cascade, map: "message_channel_id_fkey")
+  dmChannel DirectChannel? @relation("DmChannelMessages", fields: [dmChannelId], references: [channelId], onDelete: Cascade, map: "message_dm_channel_id_fkey")
+  author User @relation(fields: [authorId], references: [userId])
+  replyTo Message? @relation("MessageReply", fields: [replyToId], references: [messageId], onDelete: SetNull)
+  replies Message[] @relation("MessageReply")
+  reactions Reaction[]
+  files File[]
+  @@index([channelId, messageId])
+  @@index([dmChannelId, messageId])
+  @@index([replyToId])
+  @@map("message")
+  @@schema("chat")
+}
+
+model Reaction {
+  reactionId BigInt @id @default(autoincrement()) @map("reaction_id")
+  messageId BigInt @map("message_id")
+  userId BigInt @map("user_id")
+  emoji String
+  createdAt DateTime @default(now()) @map("created_at")
+  message Message @relation(fields: [messageId], references: [messageId], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  @@unique([messageId, userId, emoji])
+  @@index([messageId])
+  @@map("reaction")
+  @@schema("chat")
+}
+
+model File {
+  fileId BigInt @id @default(autoincrement()) @map("file_id")
+  messageId BigInt @map("message_id")
+  name String
+  size Int
+  type String
+  path String
+  message Message @relation(fields: [messageId], references: [messageId], onDelete: Cascade)
+  @@index([messageId])
+  @@map("file")
+  @@schema("chat")
+}
+
+model Friendship {
+  userId BigInt @map("user_id")
+  friendId BigInt @map("friend_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  user User @relation("FriendshipUser", fields: [userId], references: [userId], onDelete: Cascade)
+  friend User @relation("FriendshipFriend", fields: [friendId], references: [userId], onDelete: Cascade)
+  @@id([userId, friendId])
+  @@index([friendId])
+  @@map("friendship")
+  @@schema("chat")
+}
+
+model Invite {
+  inviteId BigInt @id @default(autoincrement()) @map("invite_id")
+  guildId BigInt @map("guild_id")
+  code String @unique
+  createdById BigInt @map("created_by_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime? @map("expires_at")
+  guild Guild @relation(fields: [guildId], references: [guildId], onDelete: Cascade)
+  createdBy User @relation(fields: [createdById], references: [userId])
+  @@index([guildId])
+  @@map("invite")
+  @@schema("chat")
+}
+
+model DirectChannel {
+  channelId BigInt @id @default(autoincrement()) @map("channel_id")
+  userA BigInt @map("user_a")
+  userB BigInt @map("user_b")
+  createdAt DateTime @default(now()) @map("created_at")
+  members DirectChannelMember[]
+  messages Message[] @relation("DmChannelMessages")
+  @@unique([userA, userB])
+  @@map("direct_channel")
+  @@schema("chat")
+}
+
+model DirectChannelMember {
+  channelId BigInt @map("channel_id")
+  userId BigInt @map("user_id")
+  lastReadMessageId BigInt? @map("last_read_message_id")
+  channel DirectChannel @relation(fields: [channelId], references: [channelId], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  @@id([channelId, userId])
+  @@index([userId])
+  @@index([channelId])
+  @@map("direct_channel_member")
+  @@schema("chat")
+}

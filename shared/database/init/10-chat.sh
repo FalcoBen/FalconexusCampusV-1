@@ -13,6 +13,11 @@ GRANT USAGE ON SCHEMA public TO chat_user;   -- resolve extension operators
 CREATE SCHEMA chat AUTHORIZATION migrator;
 GRANT USAGE ON SCHEMA chat TO chat_user;
 
+-- Migrations are applied by migrator after bootstrap, but this also repairs
+-- permissions when the database volume already contains chat tables.
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA chat TO chat_user;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA chat TO chat_user;
+
 ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA chat
     GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO chat_user;
 ALTER DEFAULT PRIVILEGES FOR ROLE migrator IN SCHEMA chat

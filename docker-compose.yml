@@ -36,34 +36,67 @@ services:
         - SERVICE_NAME=study-service
     env_file:
       - ./services/study-service/.env
+    environment:
+      DATABASE_URL: ${STUDY_DATABASE_URL} # the STUDY_DATABASE_URL should be injected in environment from root so the password matches the study_user role created by shared/database/init/30-study.sh
     ports:
       - "3000:3000"
     networks:
       - nexus-net
-      
+
   auth-service:
     build:
       context: .
       dockerfile: services/auth-service/Dockerfile
       args:
         - SERVICE_NAME=auth-service
+        - SCHEMA_NAME=auth
     env_file:
-      - ./services/auth-service/.env
+      - path: ./services/auth-service/.env
+        required: false
+    environment:
+      DATABASE_URL: ${AUTH_DATABASE_URL}
+      AUTH_PORT: 3333
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-http://localhost:5173/}
+      ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_USERNAME: ${ADMIN_USERNAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET}
+      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
+      INTR42_CLIENT_ID: ${INTR42_CLIENT_ID}
+      INTR42_CLIENT_SECRET: ${INTR42_CLIENT_SECRET}
+      INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL}
     ports:
       - "3333:3333"
+    depends_on:
+      postgres:
+        condition: service_healthy
     networks:
       - nexus-net
 
   frontend:
-      build:
-        context: ./frontend
-        dockerfile: Dockerfile
-      container_name: nexus_frontend
-      restart: unless-stopped
-      ports:
-        - "5173:5173"
-      networks:
-        - nexus-net
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: nexus_frontend
+    restart: unless-stopped
+    environment:
+      - VITE_AUTH_URL=http://auth-service:3333
+      - VITE_STUDY_URL=http://study-service:3000
+    ports:
+      - "5173:5173"
+    depends_on:
+      - auth-service
+      - study-service
+    networks:
+      - nexus-net
 
 volumes:
   shared_pgdata:

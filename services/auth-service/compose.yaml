@@ -1,42 +1,42 @@
-services:
-  auth:
-    build:
-      context: .
-      dockerfile: services/auth/Dockerfile
-    restart: unless-stopped
-    environment:
-      NODE_ENV: production
-      PORT: "5000"
-      DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD:-changeme_auth}@postgres:5432/app?schema=auth
-      SERVICE_KEY_AUTH: ${SERVICE_KEY_AUTH:-dev-auth-key}
-      FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-http://localhost:5173}
-      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
-      ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
-      JWT_SECRET: ${JWT_SECRET:-sandbox-test-jwt-secret-key-change-me}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
-      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexus.test}
-      ADMIN_USERNAME: ${ADMIN_USERNAME:-TestAdmin}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SecurePassword123!}
-      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-mock_github_client_id}
-      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-mock_github_client_secret}
-      GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:5173/api/auth/github/callback}
-      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-mock_google_client_id}
-      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-mock_google_client_secret}
-      GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:5173/api/auth/google/callback}
-      INTR42_CLIENT_ID: ${INTR42_CLIENT_ID:-mock_42_client_id}
-      INTR42_CLIENT_SECRET: ${INTR42_CLIENT_SECRET:-mock_42_client_secret}
-      INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL:-http://localhost:5173/api/auth/intra42/callback}
-    ports:
-      - "127.0.0.1:${AUTH_PORT:-5000}:5000"
-    expose: ["5000"]
-    networks:
-      - nexus-net
-    depends_on:
-      postgres:
-        condition: service_healthy
-    mem_limit: 320m
-    healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/api/health >/dev/null 2>&1 || exit 1"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
+# services:
+#   auth:
+#     build:
+#       context: .
+#       dockerfile: services/auth/Dockerfile
+#     restart: unless-stopped
+#     environment:
+#       NODE_ENV: production
+#       PORT: "5000"
+#       DATABASE_URL: postgresql://auth_user:${AUTH_DB_PASSWORD:-changeme_auth}@postgres:5432/app?schema=auth
+#       SERVICE_KEY_AUTH: ${SERVICE_KEY_AUTH:-dev-auth-key}
+#       FRONTEND_REDIRECT_URL: ${FRONTEND_REDIRECT_URL:-http://localhost:5173}
+#       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+#       ENCRYPTION_KEY_2FA_BACKUP: ${ENCRYPTION_KEY_2FA_BACKUP:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
+#       JWT_SECRET: ${JWT_SECRET:-sandbox-test-jwt-secret-key-change-me}
+#       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1d}
+#       ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@nexus.test}
+#       ADMIN_USERNAME: ${ADMIN_USERNAME:-TestAdmin}
+#       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-SecurePassword123!}
+#       GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-mock_github_client_id}
+#       GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-mock_github_client_secret}
+#       GITHUB_CALLBACK_URL: ${GITHUB_CALLBACK_URL:-http://localhost:5173/api/auth/github/callback}
+#       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-mock_google_client_id}
+#       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-mock_google_client_secret}
+#       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL:-http://localhost:5173/api/auth/google/callback}
+#       INTR42_CLIENT_ID: ${INTR42_CLIENT_ID:-mock_42_client_id}
+#       INTR42_CLIENT_SECRET: ${INTR42_CLIENT_SECRET:-mock_42_client_secret}
+#       INTR42_CALLBACK_URL: ${INTR42_CALLBACK_URL:-http://localhost:5173/api/auth/intra42/callback}
+#     ports:
+#       - "127.0.0.1:${AUTH_PORT:-5000}:5000"
+#     expose: ["5000"]
+#     networks:
+#       - nexus-net
+#     depends_on:
+#       postgres:
+#         condition: service_healthy
+#     mem_limit: 320m
+#     healthcheck:
+#       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5000/api/health >/dev/null 2>&1 || exit 1"]
+#       interval: 10s
+#       timeout: 3s
+#       retries: 5

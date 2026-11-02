@@ -20,7 +20,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const { data } = await axiosInstance.get('/api/auth/profile'); // need to add the type of data here
+      const { data } = await axiosInstance.get('/api/auth/profile');
       setUser(data.user);
       return data.user as AuthUser;
     } catch {

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { SEED_CURRENT_USER, type SeedUser } from '../../../api/platform/api';
+import { useAuth } from '../../../context/auth/AuthContext';
 
 const SearchBar = () => (
     <div className="flex-1 max-w-2xl px-space-md">
@@ -37,6 +38,20 @@ const UserProfile = ({ userProf }: { userProf: SeedUser }) => (
 );
 
 export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } = {}) {
+    // addig the signin user just for testing
+    const { user, logout } = useAuth();
+    const userProf: SeedUser = user
+        ? {
+            id: 0,
+            username: user.username,
+            userTag: user.userTagId,
+            roleTitle: user.role,
+            email: user.email,
+            status: 'online',
+            avatarUrl: user.avatarUrl ?? undefined,
+        }
+        : SEED_CURRENT_USER;
+
     return (
         <header className="fixed top-0 left-0 right-0 h-topbar-height bg-bg-surface/80 backdrop-blur-md z-40 px-gutter-desktop flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
             <div className="flex items-center gap-space-lg w-sidebar-width shrink-0">
@@ -87,7 +102,17 @@ export function MyNavbar({ onToggleSidebar }: { onToggleSidebar?: () => void } =
                     <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-tertiary-container"></span>
                 </button>
 
-                <UserProfile userProf={SEED_CURRENT_USER} />
+                <UserProfile userProf={userProf} />
+                {/* adding a signout button  */}
+                <button
+                    aria-label="Sign out"
+                    className="flex items-center gap-space-xs px-space-sm py-1.5 rounded-lg text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors"
+                    onClick={() => { void logout(); }}
+                    type="button"
+                >
+                    <span className="material-symbols-outlined text-headline-sm">logout</span>
+                    <span className="hidden md:inline font-label-md text-label-md">Sign out</span>
+                </button>
             </div>
         </header>
     );

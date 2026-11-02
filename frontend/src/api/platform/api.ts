@@ -1,4 +1,5 @@
 const API_BASE = 'http://localhost:5000/api';
+// const API_BASE = '/api';
 
 // Seed data types matching nexus_backend/prisma/seed.ts and schema.prisma
 export interface SeedUser {

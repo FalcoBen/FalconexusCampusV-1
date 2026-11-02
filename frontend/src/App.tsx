@@ -12,7 +12,7 @@ import { MyHelpAndDocumentation } from './Pages/unassigned/helpDocumentationPage
 import { MyNotFound } from './Pages/unassigned/notfoundPage/Notfound';
 import { LiveStudyRooms } from './Pages/chat/liveStudyRoomsPage/LiveStudyRoom';
 import AuthPage from './Pages/auth/AuthPage';
-// import ProtectedRoute from './Pages/auth/components/ProtectedRoute';
+import ProtectedRoute from './Pages/auth/components/ProtectedRoute';
 import { AuthProvider } from './context/auth/AuthContext';
 
 const router = createBrowserRouter([
@@ -25,7 +25,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/auth', element: <AuthPage /> },
       {
-        // element: <ProtectedRoute />, // commented so you can access to the dashboard 
+        element: <ProtectedRoute />, // commented so you can access to the dashboard 
         children: [
           {
             element: <DashboardLayout />,

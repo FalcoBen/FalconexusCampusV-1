@@ -21,5 +21,8 @@ COPY services/${SERVICE_NAME}/ ./
 RUN DATABASE_URL="postgresql://build:build@localhost:5432/app?schema=${SCHEMA_NAME}" \
     npx --no-install prisma generate --schema /usr/src/prisma/schema/${SCHEMA_NAME}/schema.prisma
 
+RUN npm run build
+
 EXPOSE 3333
-CMD ["npm", "run", "start:dev"]
+
+CMD ["npm", "run", "start:prod"]

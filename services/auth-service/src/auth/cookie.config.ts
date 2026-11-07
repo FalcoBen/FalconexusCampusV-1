@@ -1,10 +1,16 @@
 import type { Request } from 'express';
 
-const isProd = process.env.NODE_ENV === 'production';
+const frontendUrl = process.env.FRONTEND_REDIRECT_URL ?? '';
+const frontendIsHttps = frontendUrl.startsWith('https://');
+
+const cookieSecure =
+  process.env.COOKIE_SECURE === undefined
+    ? frontendIsHttps
+    : process.env.COOKIE_SECURE === 'true';
 
 export const cookieOptions = {
   httpOnly: true,
-  secure: isProd,
+  secure: cookieSecure,
   sameSite: 'lax' as const,
   maxAge: 24 * 60 * 60 * 1000,
   path: '/',

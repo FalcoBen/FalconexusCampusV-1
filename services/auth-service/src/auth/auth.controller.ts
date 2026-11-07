@@ -1,5 +1,13 @@
 import {
-  Controller, Post, Body, HttpCode, HttpStatus, Res, Req, Get, UseGuards,
+  Controller,
+  Post,
+  Body,
+  HttpCode,
+  HttpStatus,
+  Res,
+  Req,
+  Get,
+  UseGuards,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ConfigService } from '@nestjs/config';
@@ -23,7 +31,7 @@ export class AuthController {
   constructor(
     private readonly authService: AuthService,
     private readonly config: ConfigService,
-  ) { }
+  ) {}
 
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('signup')
@@ -49,7 +57,11 @@ export class AuthController {
     const result = await this.authService.signin(dto, sessionMeta(req));
 
     if ('isTwoFactorRequired' in result) {
-      res.cookie(TWO_FACTOR_COOKIE, result.challenge_token, twoFactorCookieOptions);
+      res.cookie(
+        TWO_FACTOR_COOKIE,
+        result.challenge_token,
+        twoFactorCookieOptions,
+      );
       return { isTwoFactorRequired: true, message: result.message };
     }
 
@@ -59,10 +71,39 @@ export class AuthController {
 
   @Post('signout')
   @HttpCode(HttpStatus.OK)
-  async signout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+  async signout(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     await this.authService.signout(req.cookies?.session);
-    res.clearCookie('session', { path: '/' });
+    // Clear with the same attributes it was set with, otherwise a browser on
+    // https keeps the Secure cookie and the "signed out" user signs back in.
+    res.clearCookie('session', {
+      path: '/',
+      httpOnly: true,
+      secure: cookieOptions.secure,
+      sameSite: cookieOptions.sameSite,
+    });
     return { message: 'Signed out successfully' };
+  }
+
+  @Get('session')
+  async session(@Req() req: Request) {
+    const token = req.cookies?.session;
+    if (!token) {
+      return { user: null };
+    }
+
+    const current = await this.authService.validateSession(token);
+    if (!current) {
+      return { user: null };
+    }
+
+    try {
+      return await this.authService.getDataProfile(current.sub);
+    } catch {
+      return { user: null };
+    }
   }
 
   @UseGuards(SessionAuthGuard)
@@ -73,7 +114,7 @@ export class AuthController {
 
   @Get('github')
   @UseGuards(GithubAuthGuard)
-  githubLogin() { }
+  githubLogin() {}
 
   @Get('github/callback')
   @UseGuards(GithubAuthGuard)
@@ -86,10 +127,17 @@ export class AuthController {
     if (!req.user) return fail('github_cancelled');
 
     try {
-      const result = await this.authService.loginWithOAuth(req.user, sessionMeta(req));
+      const result = await this.authService.loginWithOAuth(
+        req.user,
+        sessionMeta(req),
+      );
 
       if (result.isTwoFactorRequired) {
-        res.cookie(TWO_FACTOR_COOKIE, result.challenge_token, twoFactorCookieOptions);
+        res.cookie(
+          TWO_FACTOR_COOKIE,
+          result.challenge_token,
+          twoFactorCookieOptions,
+        );
         return res.redirect(`${frontendOrigin}/auth?2fa=required`);
       }
 
@@ -102,7 +150,7 @@ export class AuthController {
 
   @Get('google')
   @UseGuards(GoogleAuthGuard)
-  googleLogin() { }
+  googleLogin() {}
 
   @Get('google/callback')
   @UseGuards(GoogleAuthGuard)
@@ -115,10 +163,17 @@ export class AuthController {
     if (!req.user) return fail('google_cancelled');
 
     try {
-      const result = await this.authService.loginWithOAuth(req.user, sessionMeta(req));
+      const result = await this.authService.loginWithOAuth(
+        req.user,
+        sessionMeta(req),
+      );
 
       if (result.isTwoFactorRequired) {
-        res.cookie(TWO_FACTOR_COOKIE, result.challenge_token, twoFactorCookieOptions);
+        res.cookie(
+          TWO_FACTOR_COOKIE,
+          result.challenge_token,
+          twoFactorCookieOptions,
+        );
         return res.redirect(`${frontendOrigin}/auth?2fa=required`);
       }
 
@@ -131,7 +186,7 @@ export class AuthController {
 
   @Get('intra42')
   @UseGuards(IntraAuthGuard)
-  IntraLogin() { }
+  IntraLogin() {}
 
   @Get('intra42/callback')
   @UseGuards(IntraAuthGuard)
@@ -144,10 +199,17 @@ export class AuthController {
     if (!req.user) return fail('intra_cancelled');
 
     try {
-      const result = await this.authService.loginWithOAuth(req.user, sessionMeta(req));
+      const result = await this.authService.loginWithOAuth(
+        req.user,
+        sessionMeta(req),
+      );
 
       if (result.isTwoFactorRequired) {
-        res.cookie(TWO_FACTOR_COOKIE, result.challenge_token, twoFactorCookieOptions);
+        res.cookie(
+          TWO_FACTOR_COOKIE,
+          result.challenge_token,
+          twoFactorCookieOptions,
+        );
         return res.redirect(`${frontendOrigin}/auth?2fa=required`);
       }
 

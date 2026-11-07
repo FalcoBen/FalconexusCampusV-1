@@ -18,6 +18,11 @@ down:
 logs:
 	docker compose logs -f
 
+# adding a unit tests for auth-service
+test-auth:
+	docker compose build auth-service
+	docker compose run --rm --no-deps auth-service npm test
+
 ps:
 	docker compose ps
 

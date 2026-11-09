@@ -4,8 +4,11 @@ import { TwoFactorService } from "./two-factor.service.js";
 import { SessionAuthGuard } from "../session-auth.guard.js";
 import { TwoFactorCodeDto } from "./dto/two-factor-code.dto.js";
 import { AuthService } from "../auth.service.js";
-import { cookieOptions, TWO_FACTOR_COOKIE } from "../cookie.config.js";
-import { PrismaService } from "../../prisma/prisma.service.js";
+import {
+    cookieOptions,
+    TWO_FACTOR_COOKIE,
+    TWO_FACTOR_COOKIE_PATH,
+} from "../cookie.config.js";
 import { Throttle } from '@nestjs/throttler';
 import { TwoFactorSetupDto } from "./dto/two-factor-setup.dto.js";
 interface RequestWithUser extends Request {
@@ -21,7 +24,6 @@ export class TwoFactorController {
     constructor(
         private readonly twoFactorService: TwoFactorService,
         private readonly authService: AuthService,
-        private readonly prisma: PrismaService,
     ) { }
 
     @Throttle({ default: { limit: 5, ttl: 60_000 } })
@@ -57,7 +59,7 @@ export class TwoFactorController {
             { ip: req.ip, userAgent: req.headers['user-agent'] }
         );
 
-        res.clearCookie(TWO_FACTOR_COOKIE, { path: '/api/auth/2fa' });
+        res.clearCookie(TWO_FACTOR_COOKIE, { path: TWO_FACTOR_COOKIE_PATH });
         res.cookie('session', result.session_token, cookieOptions);
 
         return { message: result.message, user: result.user };

@@ -39,7 +39,8 @@ export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
     return {
       provider: 'intra42',
       providerId: String(me.id),
-      email: me.email,
+      // Same normalization as the google/github strategies and the DTOs.
+      email: me.email.trim().toLowerCase(),
       username: me.login,
       avatarUrl: me.image?.versions?.micro ?? me.image?.link ?? null,
     };

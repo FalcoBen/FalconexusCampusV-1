@@ -27,7 +27,7 @@ const DEFAULT_SETTINGS: SettingsFormState = {
 };
 
 export function MySettings() {
-  const { user } = useAuth();
+  const { user, refresh } = useAuth();
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -146,7 +146,7 @@ export function MySettings() {
         },
         activeUserTag,
       );
-
+      await refresh();
       // Instantly notify Navbar of the updated profile (avatar, username, email)
       window.dispatchEvent(
         new CustomEvent("nexus:profile-updated", {

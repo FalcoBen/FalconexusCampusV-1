@@ -19,3 +19,10 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON schedule.users TO seeder_user;
 
 -- settings
 GRANT SELECT, INSERT, UPDATE, DELETE ON settings.users TO seeder_user;
+
+-- auth 
+GRANT USAGE ON SCHEMA auth TO seeder_user;
+GRANT SELECT, INSERT, DELETE ON auth.users TO seeder_user;
+GRANT UPDATE (username, email, avatar_url, updated_at) ON auth.users TO seeder_user;
+GRANT USAGE, SELECT ON SEQUENCE auth.users_user_id_seq TO seeder_user;
+

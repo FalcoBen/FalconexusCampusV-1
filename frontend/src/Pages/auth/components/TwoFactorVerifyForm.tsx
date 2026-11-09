@@ -6,9 +6,16 @@ import axios from 'axios';
 interface TwoFactorVerifyFormProps {
   onSuccess: () => void;
   onBack: () => void;
+  /* The challenge cookie expired or was dropped (proxy/session change): stop
+     looping on 401 and send the user back to the sign-in form. */
+  onExpired?: (message: string) => void;
 }
 
-export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVerifyFormProps) {
+export default function TwoFactorVerifyForm({
+  onSuccess,
+  onBack,
+  onExpired,
+}: TwoFactorVerifyFormProps) {
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [useBackupCode, setUseBackupCode] = useState(false);
   const [backupCodeInput, setBackupCodeInput] = useState('');
@@ -54,15 +61,19 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
 
 
     try {
-      const response = await axiosInstance.post('/api/auth/2fa/authenticate', { code });
-      console.log('FRONTEND: Success response:', response.data);
+      await axiosInstance.post('/api/auth/2fa/authenticate', { code });
       setVerified(true);
       setTimeout(() => {
         onSuccess();
       }, 1000);
     } catch (err: unknown) {
       if (axios.isAxiosError(err)) {
-        console.error('FRONTEND: Axios error response data:', err.response?.data);
+        if (err.response?.status === 401) {
+          onExpired?.(
+            'Your 2FA session expired. Please sign in again to continue.',
+          );
+          return;
+        }
         setError(err.response?.data?.message || 'Invalid code or backup code.');
       } else {
         setError('An unexpected network error occurred.');

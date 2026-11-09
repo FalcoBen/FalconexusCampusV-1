@@ -26,9 +26,13 @@ export function ErrorBanner({ message }: { message: string | null }) {
   );
 }
 const errorMapping: Record<string, string> = {
-  github_cancelled: 'GitHub sign-in was cancelled or failed.',
-  google_cancelled: 'Google sign-in was cancelled or failed.',
-  intra_cancelled: 'Intra42 sign-in was cancelled or failed.',
+  github_cancelled: 'GitHub sign-in was cancelled.',
+  google_cancelled: 'Google sign-in was cancelled.',
+  intra_cancelled: 'Intra42 sign-in was cancelled.',
+  // The backend now distinguishes a real failure from a user cancellation.
+  oauth_failed: 'Sign-in failed on our side. Please try again.',
+  oauth_conflict:
+    'This email is already linked to another sign-in method. Use that method instead.',
   default: 'Authentication failed. Please try again.',
 };
 
@@ -144,6 +148,10 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
               navigate('/', { replace: true });
             }}
             onBack={() => setIsTwoFactorRequired(false)}
+            onExpired={(message) => {
+              setIsTwoFactorRequired(false);
+              setError(message);
+            }}
           />
         ) : (
           <>

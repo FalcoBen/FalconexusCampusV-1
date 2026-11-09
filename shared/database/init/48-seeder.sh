@@ -21,5 +21,6 @@ GRANT USAGE ON SCHEMA chat TO seeder_user;
 GRANT USAGE ON SCHEMA study TO seeder_user;
 GRANT USAGE ON SCHEMA schedule TO seeder_user;
 GRANT USAGE ON SCHEMA settings TO seeder_user;
+GRANT USAGE ON SCHEMA auth TO seeder_user;
 
 EOSQL

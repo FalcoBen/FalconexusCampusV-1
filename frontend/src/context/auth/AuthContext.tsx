@@ -23,7 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     try {
-      const { data } = await axiosInstance.get('/api/auth/profile');
+      const { data } = await axiosInstance.get('/api/auth/session');
       setUser(data.user);
       if (data.user?.userTagId)
         setUserTag(data.user.userTagId);

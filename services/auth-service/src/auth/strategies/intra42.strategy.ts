@@ -1,21 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
-import { ConfigService } from '@nestjs/config';
 import { Strategy } from 'passport-oauth2';
 import { CookieStateStore } from './oauth-state.store.js';
 import { mirrorIntraAvatar } from './avatar.util.js';
 
 @Injectable()
 export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
-  constructor(private readonly config: ConfigService) {
+  constructor() {
+
+    const authorizationURL: string =  'https: string//api.intra.42.fr/oauth/authorize';
+    const tokenURL: string  = 'https: string//api.intra.42.fr/oauth/token';
+    const clientID: string  = process.env.INTR42_CLIENT_ID!;
+    const clientSecret: string  = process.env.INTR42_CLIENT_SECRET!;
+    const callbackURL: string =  process.env.INTR42_CALLBACK_URL!;
+    const   scope : string[] = ['public'];
+    const store = new  CookieStateStore();
     super({
-      authorizationURL: 'https://api.intra.42.fr/oauth/authorize',
-      tokenURL: 'https://api.intra.42.fr/oauth/token',
-      clientID: config.getOrThrow('INTR42_CLIENT_ID'),
-      clientSecret: config.getOrThrow('INTR42_CLIENT_SECRET'),
-      callbackURL: config.getOrThrow('INTR42_CALLBACK_URL'),
-      scope: ['public'],
-      store: new CookieStateStore(),
+      authorizationURL,
+      tokenURL,
+      clientID, 
+      clientSecret, 
+      callbackURL,
+      scope,
+      store,
     });
   }
 
@@ -45,8 +52,8 @@ export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
           source,
           accessToken,
           String(me.id),
-          this.config.getOrThrow<string>('AVATAR_DIR'),
-          this.config.getOrThrow<string>('AVATAR_PUBLIC_BASE'),
+          process.env.AVATAR_DIR!,
+          process.env.AVATAR_PUBLIC_BASE!,
         )
       : null;
 

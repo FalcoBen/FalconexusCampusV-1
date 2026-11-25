@@ -3,7 +3,6 @@ import {
   Logger,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthTokenService } from '../email/auth-token.service.js';
@@ -41,7 +40,6 @@ export class GdprService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly tokens: AuthTokenService,
     private readonly passwordHasher: PasswordHasher,
@@ -51,9 +49,8 @@ export class GdprService {
   ) {}
 
   private link(path: string, rawToken: string): string {
-    const base = this.config
-      .getOrThrow<string>('FRONTEND_URL')
-      .replace(/\/+$/, '');
+
+    const base = process.env.FRONTEND_URL;
     return `${base}${path}#token=${encodeURIComponent(rawToken)}`;
   }
 

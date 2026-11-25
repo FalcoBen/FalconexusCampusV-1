@@ -4,7 +4,6 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthTokenService } from './auth-token.service.js';
 
@@ -24,12 +23,12 @@ export class AuthCleanupService implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly prisma: PrismaService,
     private readonly tokens: AuthTokenService,
-    private readonly config: ConfigService,
   ) {}
 
   onModuleInit() {
     // Allow disabling in tests / one-off runs.
-    if (this.config.get<string>('AUTH_CLEANUP_DISABLED') === '1') return;
+    if(process.env.AUTH_CLEANUP_DISABLED! === '1')
+        return ;
 
     this.timer = setInterval(() => void this.tick(), SWEEP_INTERVAL_MS);
     this.timer.unref?.();

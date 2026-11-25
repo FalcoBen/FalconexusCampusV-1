@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { MailService } from '../../mail/mail.service.js';
 import {
@@ -41,7 +40,6 @@ const LOCAL_CATCHER_HOSTS = new Set([
 export class EmailVerificationService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly config: ConfigService,
     private readonly mail: MailService,
     private readonly tokens: AuthTokenService,
     private readonly seedEvents: SeedEventsService,
@@ -54,9 +52,7 @@ export class EmailVerificationService {
   // nginx access logs and Referer headers. The frontend page reads it from
   // `location.hash` and POSTs it to /api/auth/email/verify.
   private link(path: string, rawToken: string): string {
-    const base = this.config
-      .getOrThrow<string>('FRONTEND_URL')
-      .replace(/\/+$/, '');
+    const base = process.env.FRONTEND_URL;
     return `${base}${path}#token=${encodeURIComponent(rawToken)}`;
   }
 
@@ -230,7 +226,7 @@ export class EmailVerificationService {
   }
 
   private usesLocalMailCatcher(): boolean {
-    const host = (this.config.get<string>('SMTP_HOST') ?? '')
+    const host = (process.env.SMTP_HOST ?? '')
       .trim()
       .toLowerCase();
     return LOCAL_CATCHER_HOSTS.has(host);

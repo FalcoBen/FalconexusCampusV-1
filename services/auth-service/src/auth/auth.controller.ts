@@ -17,7 +17,6 @@ import {
   Header,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { ConfigService } from '@nestjs/config';
 import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { GdprService } from './gdpr/gdpr.service.js';
@@ -41,11 +40,9 @@ import {
 @Controller('auth')
 export class AuthController {
   private readonly logger = new Logger(AuthController.name);
-
   constructor(
     private readonly authService: AuthService,
     private readonly gdpr: GdprService,
-    private readonly config: ConfigService,
   ) {}
 
   // Hardcoded limits, matched by the nginx zones in
@@ -266,7 +263,9 @@ export class AuthController {
     req: any,
     res: Response,
   ): Promise<void> {
-    const successUrl = this.config.getOrThrow<string>('FRONTEND_REDIRECT_URL');
+    const successUrl = process.env.FRONTEND_REDIRECT_URL;
+    if(!successUrl)
+        throw new Error('FRONTEND_REDIRECT_URL environment variable is missing or undefined');
     const frontendOrigin = new URL(successUrl).origin;
     const fail = (code: string) =>
       res.redirect(`${frontendOrigin}/auth?error=${code}`);

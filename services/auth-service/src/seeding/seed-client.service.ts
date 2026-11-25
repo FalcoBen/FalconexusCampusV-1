@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 
 export type SeedEvent = 'created' | 'updated';
 
@@ -59,16 +58,11 @@ export class SeedClient {
   private readonly endpoint?: string;
   private readonly secret?: string;
 
-  constructor(private readonly config: ConfigService) {
-    const base = this.config
-      .get<string>('SEEDER_URL')
-      ?.trim()
-      .replace(/\/+$/, '');
+  constructor() {
+    const base : string = process.env.SEEDER_URL!;
     this.base = base || undefined;
 
-    const schemas = (
-      this.config.get<string>('SEEDER_SCHEMAS') ?? DEFAULT_SCHEMAS
-    )
+    const schemas = ( process.env.SEEDER_SCHEMAS ?? DEFAULT_SCHEMAS )
       .split(',')
       .map((schema) => schema.trim())
       .filter(Boolean);
@@ -80,8 +74,7 @@ export class SeedClient {
         : '';
 
     this.endpoint = base ? `${base}/seed${selector}` : undefined;
-    this.secret =
-      this.config.get<string>('SEEDER_SHARED_SECRET')?.trim() || undefined;
+    this.secret = process.env.SEEDER_SHARED_SECRET?.trim() || undefined;
   }
 
   get configured(): boolean {
@@ -95,8 +88,7 @@ export class SeedClient {
     const headers: Record<string, string> = { accept: 'application/json' };
     if (this.secret) headers['x-seeder-key'] = this.secret;
 
-    const probe =
-      this.config.get<string>('SEEDER_PROBE_USER_TAG_ID')?.trim() || ' ';
+    const probe = process.env.SEEDER_PROBE_USER_TAG_ID?.trim() || ' ';
     const url = `${this.base}/dashboard?userTagId=${encodeURIComponent(probe)}`;
 
     try {
@@ -199,7 +191,7 @@ export class SeedClient {
     userTagId: string,
   ): Promise<{ ok: true } | { ok: false; error: string }> {
     if (!this.base) return { ok: false, error: 'SEEDER_URL is not set' };
-    const adminKey = this.config.get<string>('SEEDER_ADMIN_KEY')?.trim();
+    const adminKey = process.env.SEEDER_ADMIN_KEY?.trim();
     if (!adminKey) return { ok: false, error: 'SEEDER_ADMIN_KEY is not set' };
 
     const url =

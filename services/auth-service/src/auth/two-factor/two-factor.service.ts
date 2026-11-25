@@ -7,7 +7,6 @@ import {
 import { createHash, randomBytes } from 'node:crypto';
 import { generateSecret, generateURI, verify } from 'otplib';
 import { toDataURL } from 'qrcode';
-import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import {
   encryptSecret,
@@ -31,13 +30,10 @@ export class TwoFactorService {
 
   constructor(
     private prisma: PrismaService,
-    private config: ConfigService,
     private readonly passwordHasher: PasswordHasher,
     private readonly redis: RedisService,
   ) {
-    this.encryptionKey = this.config.getOrThrow<string>(
-      'ENCRYPTION_KEY_2FA_BACKUP',
-    );
+    this.encryptionKey = process.env.ENCRYPTION_KEY_2FA_BACKUP!;
     // Derived from (not equal to) the encryption key so the same secret material
     // is never reused as both an AES key and an HMAC key.
     this.backupCodePepper = createHash('sha256')

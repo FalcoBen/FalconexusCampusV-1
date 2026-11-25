@@ -20,7 +20,7 @@ import type { OAuthProfile } from './interfaces/oauth-profile.interface.js';
 // `.js` extension required: this package is ESM ("type": "module", nodenext).
 import { Role } from '../generated/prisma/client.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { ConfigService } from '@nestjs/config';
+
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { SeedEventsService } from '../seeding/seed-events.service.js';
 import { SeedClient } from '../seeding/seed-client.service.js';
@@ -101,7 +101,6 @@ export class AuthService implements OnModuleInit {
   constructor(
     private prisma: PrismaService,
     private readonly passwordHasher: PasswordHasher,
-    private readonly config: ConfigService,
     private readonly twoFactor: TwoFactorService,
     private readonly seedEvents: SeedEventsService,
     private readonly seedClient: SeedClient,
@@ -115,14 +114,7 @@ export class AuthService implements OnModuleInit {
       await this.bootstrapAdmin();
     } catch (error) {
       if (!isDependencyUnavailable(error)) throw error;
-      // A database that is down at boot must not abort startup: the container
-      // would exit and, with `restart: unless-stopped`, crash-loop for as long
-      // as the outage lasts. Retry in the background instead so the service
-      // comes up degraded (503 on the routes that need the DB) and provisions
-      // the admin by itself once Postgres returns.
-      this.logger.warn(
-        `Admin bootstrap deferred, database unavailable: ${(error as Error).message}`,
-      );
+      this.logger.warn(`Admin bootstrap deferred, database unavailable: ${error as Error}.message`)
       this.scheduleAdminRetry();
     }
   }
@@ -146,9 +138,9 @@ export class AuthService implements OnModuleInit {
   }
 
   private async bootstrapAdmin() {
-    const email = this.config.get<string>('ADMIN_EMAIL')?.trim().toLowerCase();
-    const username = this.config.get<string>('ADMIN_USERNAME')?.trim();
-    const password = this.config.get<string>('ADMIN_PASSWORD');
+    const email = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    const username = process.env.ADMIN_USERNAME?.trim();
+    const password = process.env.ADMIN_PASSWORD;
 
     if (!email || !username || !password) {
       this.logger.warn('ADMIN_* variables not set: skipping admin bootstrap');

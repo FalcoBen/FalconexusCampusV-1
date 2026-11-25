@@ -1,5 +1,4 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { createTransport } from 'nodemailer';
 import type { Transporter } from 'nodemailer';
 
@@ -20,23 +19,24 @@ export class MailService implements OnModuleInit {
   private transporter?: Transporter;
   private from = 'NexusCampus <no-reply@nexuscampus.local>';
 
-  constructor(private readonly config: ConfigService) {}
+  constructor() {}
 
   onModuleInit() {
-    const host = this.config.get<string>('SMTP_HOST')?.trim();
-    const port = Number(this.config.get<string>('SMTP_PORT') ?? 1025);
-    this.from = this.config.get<string>('MAIL_FROM')?.trim() || this.from;
+    // const host = this.config.get<string>('SMTP_HOST')?.trim();
+    // const port = Number(this.config.get<string>('SMTP_PORT') ?? 1025);
+    const host = process.env.SMTP_HOST?.trim();
+    const port = process.env.SMTP_PORT ?? 1025;
+    this.from = process.env.MAIL_FROM?.trim() || this.from;
 
     if (!host) {
       this.logger.warn('SMTP_HOST not set: outgoing mail is disabled');
       return;
     }
 
-    const user = this.config.get<string>('SMTP_USER')?.trim();
-    const pass = this.config.get<string>('SMTP_PASS') ?? '';
-    const secure = this.config.get<string>('SMTP_SECURE') === 'true';
-    const requireTls =
-      !secure && this.config.get<string>('SMTP_REQUIRE_TLS') === 'true';
+    const user =   process.env.SMTP_USER?.trim()!;
+    const pass =   process.env.SMTP_PASS ?? '';
+    const secure = process.env.SMTP_SECURE === 'true';
+    const requireTls = !secure && process.env.SMTP_REQUIRE_TLS === 'true';
 
     this.transporter = createTransport({
       host,
@@ -50,7 +50,7 @@ export class MailService implements OnModuleInit {
       connectionTimeout: 5_000,
       greetingTimeout: 5_000,
       socketTimeout: 10_000,
-    });
+    }as any);
     this.logger.log(
       `mail transport ready (smtp://${host}:${port}, secure=${secure}, auth=${Boolean(user)})`,
     );

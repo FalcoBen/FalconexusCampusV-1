@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import githubPkg from 'passport-github2';
 import type { Profile } from 'passport-github2';
@@ -11,13 +10,19 @@ const { Strategy } = githubPkg;
 
 @Injectable()
 export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
-  constructor(config: ConfigService) {
+  constructor() {
+    const clientID: string = process.env.GITHUB_CLIENT_ID!;
+    const clientSecret: string = process.env.GITHUB_CLIENT_SECRET!;
+    const callbackURL: string = process.env.GITHUB_CALLBACK_URL!;
+    const scope: string[] = ['user:email'];
+    const store = new CookieStateStore();
+
     super({
-      clientID: config.getOrThrow<string>('GITHUB_CLIENT_ID'),
-      clientSecret: config.getOrThrow<string>('GITHUB_CLIENT_SECRET'),
-      callbackURL: config.getOrThrow<string>('GITHUB_CALLBACK_URL'),
-      scope: ['user:email'],
-      store: new CookieStateStore(),
+      clientID,
+      clientSecret,
+      callbackURL,
+      scope,
+      store,
     });
   }
 

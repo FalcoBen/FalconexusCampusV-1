@@ -78,40 +78,6 @@ export function emailChangeEmail(
   };
 }
 
-export function supersededSignupEmail(
-  username: string,
-  oldEmail: string,
-): EmailContent {
-  const name = escapeHtml(username);
-  const target = escapeHtml(oldEmail);
-  return {
-    subject: 'A new signup used your NexusCampus email',
-    html: layout(
-      `<p>Hi ${name},</p>
-       <p>Someone started a new signup with your address <strong>${target}</strong>, which had an unverified account. As a safety measure that unverified account was replaced, and any password it had is no longer valid.</p>
-       <p>If this was you, sign up again and verify the new address. If it was not, no action is needed: the unverified account never held your data and the new signup still has to prove it owns this address.</p>`,
-    ),
-    text: `Hi ${username},\n\nSomeone started a new signup with your address ${oldEmail}, which had an unverified account. That unverified account was replaced and its password is no longer valid.\n\nIf this was you, sign up again and verify the address. If not, no action is needed.`,
-  };
-}
-
-export function signupAttemptEmail(
-  username: string,
-  email: string,
-): EmailContent {
-  const name = escapeHtml(username);
-  const target = escapeHtml(email);
-  return {
-    subject: 'A signup attempt used your NexusCampus email',
-    html: layout(
-      `<p>Hi ${name},</p>
-       <p>Someone tried to create a NexusCampus account with your address <strong>${target}</strong>. Your existing account was not changed.</p>
-       <p>If this was not you, no action is needed: the address is already in use and the attempt was ignored.</p>`,
-    ),
-    text: `Hi ${username},\n\nSomeone tried to create a NexusCampus account with your address ${email}. Your existing account was not changed, and if this was not you no action is needed.`,
-  };
-}
-
 export function deletionConfirmEmail(
   url: string,
   username: string,

@@ -21,7 +21,6 @@ enum Role {
 enum AuthTokenPurpose {
     EMAIL_VERIFICATION
     EMAIL_CHANGE
-    // for the GDPR module comming soon
     ACCOUNT_DELETION
     DATA_EXPORT
 

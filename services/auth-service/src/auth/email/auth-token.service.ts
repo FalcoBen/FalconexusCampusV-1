@@ -13,11 +13,6 @@ export class AuthTokenService {
   private readonly logger = new Logger(AuthTokenService.name);
 
   constructor(private readonly prisma: PrismaService) {}
-
-  // Create a fresh token for `userId`+`purpose` and return the RAW value.
-  // The raw value is what goes into the email; the DB only ever sees its hash.
-  // Any previous unused token of the same purpose is invalidated first, so an
-  // old link stops working the moment a new one is issued.
   async issue(
     userId: number,
     purpose: AuthTokenPurpose,
@@ -25,11 +20,12 @@ export class AuthTokenService {
     const raw = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + TOKEN_TTL_MS);
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.authToken.deleteMany({ where: { userId, purpose } });
-      await tx.authToken.create({
-        data: { userId, purpose, tokenHash: hashToken(raw), expiresAt },
-      });
+    await this.prisma.authToken.deleteMany({
+      where: { userId, purpose },
+    });
+
+    await this.prisma.authToken.create({
+      data: { userId, purpose, tokenHash: hashToken(raw), expiresAt },
     });
 
     return { raw, expiresAt };

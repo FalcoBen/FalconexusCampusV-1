@@ -3,8 +3,8 @@ import {
   ConflictException,
   UnauthorizedException,
   ForbiddenException,
-  HttpException,
-  HttpStatus,
+  // HttpException,
+  // HttpStatus,
   Logger,
   OnModuleInit,
 } from '@nestjs/common';
@@ -16,11 +16,11 @@ import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
 import type { OAuthProfile } from './interfaces/oauth-profile.interface.js';
 import { Role } from '../generated/prisma/client.js';
-import type { Prisma } from '../generated/prisma/client.js';
+// import type { Prisma } from '../generated/prisma/client.js';
 
 import { TwoFactorService } from './two-factor/two-factor.service.js';
 import { SeedEventsService } from '../seeding/seed-events.service.js';
-import { SeedClient } from '../seeding/seed-client.service.js';
+// import { SeedClient } from '../seeding/seed-client.service.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
 import { RedisService } from '../redis/redis.service.js';
 import { AccountBlacklistService } from './account-blacklist.service.js';
@@ -54,12 +54,6 @@ const EMAIL_NOT_VERIFIED_MESSAGE =
   'Please verify your email address before signing in. Check your inbox for the link.';
 const SIGNUP_PENDING_MESSAGE =
   'Account created. Check your inbox to verify your email before signing in.';
-const IDENTITY_PENDING_MESSAGE =
-  'Your workspace is being prepared. This page will continue on its own.';
-const IDENTITY_PENDING_RETRY_S = 60;
-const SEEDER_UNAVAILABLE_MESSAGE =
-  'The service that prepares accounts is temporarily unavailable. Nothing was changed. Please try again in a moment.';
-const SEEDER_RETRY_S = 5;
 const ACCOUNT_BLOCKED_MESSAGE =
   'This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.';
 
@@ -82,7 +76,7 @@ export class AuthService implements OnModuleInit {
     private readonly passwordHasher: PasswordHasher,
     private readonly twoFactor: TwoFactorService,
     private readonly seedEvents: SeedEventsService,
-    private readonly seedClient: SeedClient,
+    // private readonly seedClient: SeedClient,
     private readonly emailVerification: EmailVerificationService,
     private readonly redis: RedisService,
     private readonly blacklist: AccountBlacklistService,
@@ -198,14 +192,10 @@ export class AuthService implements OnModuleInit {
     };
   }
 
-  private async createSession(
-    userId: number,
-    meta: SessionMeta = {},
-    db: Prisma.TransactionClient = this.prisma,
-  ) {
+  private async createSession(userId: number, meta: SessionMeta = {}) {
     const token = randomBytes(32).toString('base64url');
     const expiresAt = new Date(Date.now() + sessionTtlMs());
-    await db.session.create({
+    await this.prisma.session.create({
       data: {
         userId,
         tokenHash: hashToken(token),
@@ -317,29 +307,28 @@ export class AuthService implements OnModuleInit {
     };
   }
 
-  private async seederOutage(): Promise<HttpException | null> {
-    if (!this.seedClient.configured) return null;
+  // private async seederOutage(): Promise<HttpException | null> {
+  //   if (!this.seedClient.configured) return null;
 
-    const state = await this.seedClient.ping();
-    if (state === 'up') return null;
+  //   const state = await this.seedClient.ping();
+  //   if (state === 'up') return null;
 
-    this.logger.warn(`account flow blocked: user-seeder is ${state}`);
-    return new HttpException(
-      {
-        ok: false,
-        error: 'SERVICE_UNAVAILABLE',
-        service: 'seeder',
-        retryAfter: SEEDER_RETRY_S,
-        message: SEEDER_UNAVAILABLE_MESSAGE,
-      },
-      HttpStatus.FAILED_DEPENDENCY,
-    );
-  }
-  // const outage = await this.seederOutage();
-  // if (outage) throw outage;
+  //   this.logger.warn(`account flow blocked: user-seeder is ${state}`);
+  //   return new HttpException(
+  //     {
+  //       ok: false,
+  //       error: 'SERVICE_UNAVAILABLE',
+  //       service: 'seeder',
+  //       retryAfter: SEEDER_RETRY_S,
+  //       message: SEEDER_UNAVAILABLE_MESSAGE,
+  //     },
+  //     HttpStatus.FAILED_DEPENDENCY,
+  //   );
+  // }
+  // // const outage = await this.seederOutage();
+  // // if (outage) throw outage;
 
   async signup(dto: SignUpDto) {
-
     if (await this.blacklist.isBlocked(dto.email, dto.username)) {
       throw new ForbiddenException(ACCOUNT_BLOCKED_MESSAGE);
     }
@@ -397,27 +386,14 @@ export class AuthService implements OnModuleInit {
       dto.password,
       user.passwordHash,
     );
-    if (!isPasswordValid) {
+    if (!isPasswordValid)
       throw new UnauthorizedException('Invalid email or password');
-    }
 
     if (!user.emailVerifiedAt) {
       throw new ForbiddenException({
         statusCode: 403,
         code: 'EMAIL_NOT_VERIFIED',
         message: EMAIL_NOT_VERIFIED_MESSAGE,
-      });
-    }
-
-    if (!(await this.seedEvents.isProjected(user.userId))) {
-      const outage = await this.seederOutage();
-      if (outage) throw outage;
-
-      throw new ForbiddenException({
-        ok: false,
-        error: 'IDENTITY_PENDING',
-        retryAfter: IDENTITY_PENDING_RETRY_S,
-        message: IDENTITY_PENDING_MESSAGE,
       });
     }
 
@@ -428,7 +404,6 @@ export class AuthService implements OnModuleInit {
         challenge_token: await this.createTwoFactorChallenge(user.userId),
       };
     }
-
     const session = await this.createSession(user.userId, meta);
 
     return {

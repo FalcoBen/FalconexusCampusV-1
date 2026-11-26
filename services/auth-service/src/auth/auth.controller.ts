@@ -63,7 +63,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.signin(dto, sessionMeta(req));
-
+    
     if ('isTwoFactorRequired' in result) {
       res.cookie(
         TWO_FACTOR_COOKIE,

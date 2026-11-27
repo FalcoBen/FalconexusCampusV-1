@@ -26,7 +26,6 @@ import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
 import { ChangeEmailDto } from './email/dto/change-email.dto.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
-import { isDependencyUnavailable } from '../common/prisma-errors.js';
 import { GithubAuthGuard } from './guards/github-auth.guard.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
 import { IntraAuthGuard } from './guards/intra42-auth.gard.js';
@@ -84,13 +83,8 @@ export class AuthController {
     const current = await this.authService.validateSession(token);
     if (!current) return { user: null };
 
-    try {
-      const profile = await this.authService.getDataProfile(current.sub);
-      return { ...profile, expiresAt: current.expiresAt };
-    } catch (error) {
-      if (isDependencyUnavailable(error)) throw error;
-      return { user: null };
-    }
+    const profile = await this.authService.getDataProfile(current.sub);
+    return { ...profile, expiresAt: current.expiresAt };
   }
 
   @Throttle({ default: { limit: 20, ttl: 60_000 } })

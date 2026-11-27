@@ -26,7 +26,6 @@ import { RedisService } from '../redis/redis.service.js';
 import { AccountBlacklistService } from './account-blacklist.service.js';
 import { profileCacheKey, sessionCacheKey } from '../redis/cache-keys.js';
 import {
-  isDependencyUnavailable,
   isUniqueViolation,
   uniqueViolationFields,
 } from '../common/prisma-errors.js';
@@ -83,33 +82,7 @@ export class AuthService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    try {
-      await this.bootstrapAdmin();
-    } catch (error) {
-      if (!isDependencyUnavailable(error)) throw error;
-      this.logger.warn(
-        `Admin bootstrap deferred, database unavailable: ${error as Error}.message`,
-      );
-      this.scheduleAdminRetry();
-    }
-  }
-
-  private scheduleAdminRetry(attempt = 1) {
-    const delayMs = Math.min(5_000 * 2 ** (attempt - 1), 60_000);
-    const timer = setTimeout(() => {
-      void this.bootstrapAdmin()
-        .then(() => this.logger.log('Admin bootstrap completed after retry'))
-        .catch((error: unknown) => {
-          if (!isDependencyUnavailable(error)) {
-            this.logger.error(
-              `Admin bootstrap failed: ${(error as Error).message}`,
-            );
-            return;
-          }
-          this.scheduleAdminRetry(attempt + 1);
-        });
-    }, delayMs);
-    timer.unref?.();
+    await this.bootstrapAdmin();
   }
 
   private async bootstrapAdmin() {
@@ -306,27 +279,6 @@ export class AuthService implements OnModuleInit {
       user: current,
     };
   }
-
-  // private async seederOutage(): Promise<HttpException | null> {
-  //   if (!this.seedClient.configured) return null;
-
-  //   const state = await this.seedClient.ping();
-  //   if (state === 'up') return null;
-
-  //   this.logger.warn(`account flow blocked: user-seeder is ${state}`);
-  //   return new HttpException(
-  //     {
-  //       ok: false,
-  //       error: 'SERVICE_UNAVAILABLE',
-  //       service: 'seeder',
-  //       retryAfter: SEEDER_RETRY_S,
-  //       message: SEEDER_UNAVAILABLE_MESSAGE,
-  //     },
-  //     HttpStatus.FAILED_DEPENDENCY,
-  //   );
-  // }
-  // // const outage = await this.seederOutage();
-  // // if (outage) throw outage;
 
   async signup(dto: SignUpDto) {
     if (await this.blacklist.isBlocked(dto.email, dto.username)) {

@@ -6,7 +6,6 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SeedClient } from './seed-client.service.js';
-import { isDependencyUnavailable } from '../common/prisma-errors.js';
 
 const TICK_MS = 2_000;
 const BATCH = 20;
@@ -20,20 +19,12 @@ const SEED_BACKOFF_MAX_MS = 5 * 60_000;
 // startup sweep keys off: everything *without* it was a transient failure and
 // gets re-armed.
 const PERMANENT_PREFIX = '[permanent]';
-// While the database is unreachable the drain cannot even read the outbox, so a
-// fixed 2s tick only produces 30 identical errors a minute (measured: one line
-// every 2.0s for as long as the outage lasts) and buries every other error in
-// the log. Back off to at most one retry a minute instead.
-const DB_BACKOFF_MAX_MS = 60_000;
 
 @Injectable()
 export class SeedWorker implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(SeedWorker.name);
   private timer?: NodeJS.Timeout;
   private running = false;
-  private dbBackoffMs = 0;
-  private dbFailureLogged = false;
-  private lastDbFailureAt?: number;
   // The re-arm sweep runs once, on the first drain that reaches the database.
   // Doing it there (instead of in onModuleInit) means a database that is down
   // at boot cannot leave the stale rows behind: the sweep just runs later.
@@ -67,58 +58,15 @@ export class SeedWorker implements OnModuleInit, OnModuleDestroy {
     if (this.running) return; // a slow drain must not stack up
     this.running = true;
     try {
-      const drained = await this.drain();
-      // A tick skipped by the backoff window says nothing about the database,
-      // so it must not clear the outage state and start the cycle over.
-      if (drained) this.onDatabaseHealthy();
+      await this.drain();
     } catch (err) {
-      if (isDependencyUnavailable(err)) this.onDatabaseUnavailable(err);
-      else this.logger.error(`drain failed: ${(err as Error).message}`);
+      this.logger.error(`drain failed: ${(err as Error).message}`);
     } finally {
       this.running = false;
     }
   }
 
-  /**
-   * Log once per outage, not once per attempt, and stretch the interval. The
-   * outbox is durable, so skipping ticks loses nothing: the rows are still
-   * pending and drain as soon as the database answers again.
-   */
-  private onDatabaseUnavailable(err: unknown) {
-    this.lastDbFailureAt = Date.now();
-    this.dbBackoffMs = Math.min(
-      Math.max(this.dbBackoffMs * 2, TICK_MS * 2),
-      DB_BACKOFF_MAX_MS,
-    );
-    if (this.dbFailureLogged) return;
-    this.dbFailureLogged = true;
-    this.logger.warn(
-      `seed drain paused, database unavailable (retrying with backoff up to ${Math.round(
-        DB_BACKOFF_MAX_MS / 1000,
-      )}s): ${(err as Error).message}`,
-    );
-  }
-
-  private onDatabaseHealthy() {
-    if (this.dbFailureLogged) {
-      this.logger.log('seed drain resumed, database reachable again');
-    }
-    this.dbFailureLogged = false;
-    this.dbBackoffMs = 0;
-    this.lastDbFailureAt = undefined;
-  }
-
-  private async drain(): Promise<boolean> {
-    // A previous tick may have left a backoff window open; respect it instead of
-    // hammering a database that is known to be down. Returns false so the caller
-    // keeps the outage state instead of treating the skip as a healthy tick.
-    if (
-      this.lastDbFailureAt !== undefined &&
-      Date.now() - this.lastDbFailureAt < this.dbBackoffMs
-    ) {
-      return false;
-    }
-
+  private async drain(): Promise<void> {
     if (!this.rearmed) {
       await this.rearmFailedRows();
       this.rearmed = true;
@@ -198,8 +146,6 @@ export class SeedWorker implements OnModuleInit, OnModuleDestroy {
         );
       }
     }
-
-    return true;
   }
 
   /**

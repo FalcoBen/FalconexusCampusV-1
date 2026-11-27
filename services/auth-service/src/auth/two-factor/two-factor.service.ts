@@ -8,11 +8,6 @@ import { createHash, randomBytes } from 'node:crypto';
 import { generateSecret, generateURI, verify } from 'otplib';
 import { toDataURL } from 'qrcode';
 import { PrismaService } from '../../prisma/prisma.service.js';
-import {
-  encryptSecret,
-  decryptSecret,
-  hashBackupCode,
-} from './encryption.util.js';
 import { PasswordHasher } from '@nestjs/authentication';
 import { RedisService } from '../../redis/redis.service.js';
 import { profileCacheKey } from '../../redis/cache-keys.js';
@@ -23,23 +18,17 @@ const LOCKED_MESSAGE =
 
 type CheckMode = 'setup' | 'login';
 
+// Backup codes are stored as a plain sha256 of the normalised code.
+const hashBackupCode = (code: string): string =>
+  createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
+
 @Injectable()
 export class TwoFactorService {
-  private encryptionKey: string;
-  private backupCodePepper: string;
-
   constructor(
     private prisma: PrismaService,
     private readonly passwordHasher: PasswordHasher,
     private readonly redis: RedisService,
-  ) {
-    this.encryptionKey = process.env.ENCRYPTION_KEY_2FA_BACKUP!;
-    // Derived from (not equal to) the encryption key so the same secret material
-    // is never reused as both an AES key and an HMAC key.
-    this.backupCodePepper = createHash('sha256')
-      .update(`${this.encryptionKey}:backup-codes`)
-      .digest('hex');
-  }
+  ) {}
 
   async generateTwoFactorQRCode(
     userId: number,
@@ -78,12 +67,9 @@ export class TwoFactorService {
     }
 
     const secret = generateSecret();
-    const encryptedSecret = encryptSecret(secret, this.encryptionKey);
 
     const plaintextBackupCodes = this.generatePlaintextBackupCodes();
-    const hashedBackupCodes = plaintextBackupCodes.map((code) =>
-      hashBackupCode(code, this.backupCodePepper),
-    );
+    const hashedBackupCodes = plaintextBackupCodes.map(hashBackupCode);
 
     const otpauthUrl = generateURI({
       issuer: 'NexusCampus',
@@ -94,14 +80,14 @@ export class TwoFactorService {
     await this.prisma.twoFactor.upsert({
       where: { userId },
       update: {
-        secret: encryptedSecret,
+        secret,
         backupCodes: hashedBackupCodes,
         failedVerificationCount: 0,
         lockedUntil: null,
       },
       create: {
         userId,
-        secret: encryptedSecret,
+        secret,
         backupCodes: hashedBackupCodes,
       },
     });
@@ -210,7 +196,7 @@ export class TwoFactorService {
     }
 
     if (!/^\d{6}$/.test(code)) {
-      const inputHash = hashBackupCode(code, this.backupCodePepper);
+      const inputHash = hashBackupCode(code);
       const backupCodeIndex = record.backupCodes.indexOf(inputHash);
 
       if (backupCodeIndex !== -1) {
@@ -234,9 +220,7 @@ export class TwoFactorService {
 
     // Anything that is not exactly 6 digits is handled by the backup-code
     // branch above, so `code` is guaranteed to be 6 digits here.
-    const decryptedSecret = decryptSecret(record.secret, this.encryptionKey);
-
-    const totpResult = await verify({ token: code, secret: decryptedSecret });
+    const totpResult = await verify({ token: code, secret: record.secret });
 
     if (!totpResult || !totpResult.valid) {
       await this.registerFailure(userId);

@@ -8,8 +8,8 @@ import { mirrorIntraAvatar } from './avatar.util.js';
 export class IntraStrategy extends PassportStrategy(Strategy, 'intra42') {
   constructor() {
 
-    const authorizationURL: string =  'https: string//api.intra.42.fr/oauth/authorize';
-    const tokenURL: string  = 'https: string//api.intra.42.fr/oauth/token';
+    const authorizationURL = 'https://api.intra.42.fr/oauth/authorize';
+    const tokenURL = 'https://api.intra.42.fr/oauth/token';
     const clientID: string  = process.env.INTR42_CLIENT_ID!;
     const clientSecret: string  = process.env.INTR42_CLIENT_SECRET!;
     const callbackURL: string =  process.env.INTR42_CALLBACK_URL!;

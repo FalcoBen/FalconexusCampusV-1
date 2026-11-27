@@ -71,6 +71,7 @@ export class EmailVerificationService {
       latest &&
       Date.now() - latest.createdAt.getTime() < RESEND_COOLDOWN_MS
     ) {
+      return ;
     }
 
     await this.sendVerification(user.userId, user.email, user.username);

@@ -126,35 +126,3 @@ model TwoFactorChallenge {
   @@map("two_factor_challenges")
   @@schema("auth")
 }
-
-// Blacklist of accounts deleted through GDPR self-service
-model DeletedAccount {
-    id        Int      @id @default(autoincrement())
-    email     String   @unique
-    username  String
-    reason    String   @default("gdpr_self_service")
-    deletedAt DateTime @default(now()) @map("deleted_at")
-
-    @@index([username])
-    @@map("deleted_accounts")
-    @@schema("auth")
-}
-
-// a seedOutbox for the UserSeeder.
-model SeedOutbox {
-  id          String    @id @default(uuid())
-  userId      Int       @map("user_id")
-  userTagId   String    @map("user_tag_id")
-  event       String // "created" | "updated"
-  status      String    @default("pending") // pending | sent | failed
-  attempts    Int       @default(0)
-  sentAt      DateTime? @map("sent_at")
-  lastError   String?   @map("last_error")
-  nextRetryAt DateTime  @default(now()) @map("next_retry_at")
-  createdAt   DateTime  @default(now()) @map("created_at")
-  updatedAt   DateTime  @updatedAt @map("updated_at")
-
-  @@index([status, nextRetryAt])
-  @@map("seed_outbox")
-  @@schema("auth")
-}

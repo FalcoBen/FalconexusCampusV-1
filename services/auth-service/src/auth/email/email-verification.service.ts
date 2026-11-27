@@ -6,11 +6,10 @@ import {
   verificationEmail,
 } from '../../mail/email-templates.js';
 import { AuthTokenService } from './auth-token.service.js';
-import { SeedEventsService } from '../../seeding/seed-events.service.js';
+import { SeedClient } from '../../seeding/seed-client.service.js';
 import { isUniqueViolation } from '../../common/prisma-errors.js';
 import { RedisService } from '../../redis/redis.service.js';
 import { profileCacheKey } from '../../redis/cache-keys.js';
-import { AccountBlacklistService } from '../account-blacklist.service.js';
 
 const RESEND_COOLDOWN_MS = 60 * 1000;
 
@@ -20,25 +19,27 @@ export class EmailVerificationService {
     private readonly prisma: PrismaService,
     private readonly mail: MailService,
     private readonly tokens: AuthTokenService,
-    private readonly seedEvents: SeedEventsService,
+    private readonly seedClient: SeedClient,
     private readonly redis: RedisService,
-    private readonly blacklist: AccountBlacklistService,
   ) {}
-  
-  private link(path : string, rawToken: string) : string {
+
+  private link(path: string, rawToken: string): string {
     const base = process.env.FRONTEND_URL;
-    return `${base}${path}#token=${encodeURIComponent(rawToken)}`
+    return `${base}${path}#token=${encodeURIComponent(rawToken)}`;
   }
 
   async sendVerification(userId: number, email: string, username: string) {
     const { raw } = await this.tokens.issue(userId, 'EMAIL_VERIFICATION');
-    const content = verificationEmail(this.link('/verify-email', raw), username);
+    const content = verificationEmail(
+      this.link('/verify-email', raw),
+      username,
+    );
     await this.mail.send({
-      to: email, 
+      to: email,
       subject: content.subject,
       html: content.html,
       text: content.text,
-    })
+    });
   }
   async verify(
     rawToken: string,
@@ -46,25 +47,15 @@ export class EmailVerificationService {
     const token = await this.tokens.consume(rawToken, 'EMAIL_VERIFICATION');
     if (!token) return { ok: false, reason: 'invalid_or_expired' };
 
-    await this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.findUnique({
-        where: { userId: token.userId },
-      });
-      if (!user) return;
-
-      await tx.user.update({
+    const user = await this.prisma.user.findUnique({
+      where: { userId: token.userId },
+    });
+    if (user) {
+      await this.prisma.user.update({
         where: { userId: user.userId },
         data: { emailVerifiedAt: new Date() },
       });
-
-      await tx.seedOutbox.create({
-        data: {
-          userId: user.userId,
-          userTagId: user.userTagId,
-          event: 'created',
-        },
-      });
-    });
+    }
 
     await this.redis.del(profileCacheKey(token.userId));
 
@@ -97,9 +88,6 @@ export class EmailVerificationService {
       select: { userId: true },
     });
     if (taken) return { ok: false as const, reason: 'email_taken' };
-    if (await this.blacklist.isBlocked(newEmail)) {
-      return { ok: false as const, reason: 'blacklisted' };
-    }
 
     await this.prisma.user.update({
       where: { userId },
@@ -129,21 +117,19 @@ export class EmailVerificationService {
     }
     const newEmail = user.pendingEmail;
     try {
-      await this.prisma.$transaction(async (tx) => {
-        await tx.user.update({
-          where: { userId: user.userId },
-          data: {
-            email: newEmail,
-            pendingEmail: null,
-            emailVerifiedAt: new Date(),
-          },
-        });
-        await this.seedEvents.enqueue(
-          tx,
-          user.userId,
-          user.userTagId,
-          'updated',
-        );
+      await this.prisma.user.update({
+        where: { userId: user.userId },
+        data: {
+          email: newEmail,
+          pendingEmail: null,
+          emailVerifiedAt: new Date(),
+        },
+      });
+      await this.seedClient.send({
+        userTagId: user.userTagId,
+        username: user.username,
+        email: newEmail,
+        avatarUrl: user.avatarUrl,
       });
     } catch (error) {
       if (isUniqueViolation(error, 'email')) {

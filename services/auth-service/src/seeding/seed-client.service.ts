@@ -1,7 +1,5 @@
 import { Injectable } from '@nestjs/common';
 
-export type SeedEvent = 'created' | 'updated';
-
 export type SeedPayload = {
   userTagId: string;
   username: string;
@@ -12,9 +10,6 @@ export type SeedPayload = {
 export type SeedResult =
   | { ok: true; created: number; updated: number }
   | { ok: false; retryable: boolean; error: string };
-
-export type SeederState =
-  'up' | 'down' | 'degraded' | 'unauthorized' | 'unconfigured';
 
 // Subset of the documented response bodies we care about. The seeder returns
 // `{ status, code, message, ... }` on successes and errors alike.
@@ -59,10 +54,10 @@ export class SeedClient {
   private readonly secret?: string;
 
   constructor() {
-    const base : string = process.env.SEEDER_URL!;
+    const base: string = process.env.SEEDER_URL!;
     this.base = base || undefined;
 
-    const schemas = ( process.env.SEEDER_SCHEMAS ?? DEFAULT_SCHEMAS )
+    const schemas = (process.env.SEEDER_SCHEMAS ?? DEFAULT_SCHEMAS)
       .split(',')
       .map((schema) => schema.trim())
       .filter(Boolean);
@@ -81,70 +76,9 @@ export class SeedClient {
     return Boolean(this.endpoint);
   }
 
-
-  async ping(): Promise<SeederState> {
-    if (!this.base) return 'unconfigured';
-
-    const headers: Record<string, string> = { accept: 'application/json' };
-    if (this.secret) headers['x-seeder-key'] = this.secret;
-
-    const probe = process.env.SEEDER_PROBE_USER_TAG_ID?.trim() || ' ';
-    const url = `${this.base}/dashboard?userTagId=${encodeURIComponent(probe)}`;
-
-    try {
-      const res = await fetch(url, {
-        method: 'GET',
-        headers,
-        signal: AbortSignal.timeout(2000),
-      });
-      if (res.status === 401) return 'unauthorized';
-      if (res.status === 503) return 'degraded';
-      // 400 is the expected answer and any 2xx means the probe somehow
-      // resolved; both prove the process is answering.
-      return 'up';
-    } catch {
-      return 'down';
-    }
-  }
-
-  async fetchWorkspace(userTagId: string): Promise<DashboardResult> {
-    if (!this.base) {
-      return { ok: false, error: 'SEEDER_URL is not set' };
-    }
-
-    const headers: Record<string, string> = { accept: 'application/json' };
-    if (this.secret) headers['x-seeder-key'] = this.secret;
-
-    const url = `${this.base}/dashboard?userTagId=${encodeURIComponent(userTagId)}`;
-    try {
-      const res = await fetch(url, {
-        method: 'GET',
-        headers,
-        signal: AbortSignal.timeout(5000),
-      });
-      const text = await res.text().catch(() => '');
-      if (!res.ok) {
-        const body = parseBody(text);
-        return {
-          ok: false,
-          error:
-            `${res.status} ${body?.code ?? res.statusText} ${body?.message ?? ''}`
-              .trim()
-              .slice(0, 500),
-        };
-      }
-      const data = parseBody(text);
-      if (!data) return { ok: false, error: 'seeder returned a non-JSON body' };
-      return { ok: true, data: data as unknown as WorkspaceSnapshot };
-    } catch (err) {
-      return { ok: false, error: (err as Error).message };
-    }
-  }
-
   /**
-   * Full, untruncated workspace for the GDPR export. Same key and shape as
-   * `fetchWorkspace`, but it hits `/export`, where note content is complete and
-   * roadmaps, messages and settings are included.
+   * Full, untruncated workspace for the GDPR export. Hits `/export`, where note
+   * content is complete and roadmaps, messages and settings are included.
    */
   async fetchFullExport(userTagId: string): Promise<DashboardResult> {
     if (!this.base) {

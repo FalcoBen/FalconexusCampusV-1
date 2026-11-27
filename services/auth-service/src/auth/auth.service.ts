@@ -3,6 +3,7 @@ import {
   ConflictException,
   UnauthorizedException,
   ForbiddenException,
+  ServiceUnavailableException,
   // HttpException,
   // HttpStatus,
   Logger,
@@ -19,11 +20,9 @@ import { Role } from '../generated/prisma/client.js';
 // import type { Prisma } from '../generated/prisma/client.js';
 
 import { TwoFactorService } from './two-factor/two-factor.service.js';
-import { SeedEventsService } from '../seeding/seed-events.service.js';
-// import { SeedClient } from '../seeding/seed-client.service.js';
+import { SeedClient } from '../seeding/seed-client.service.js';
 import { EmailVerificationService } from './email/email-verification.service.js';
 import { RedisService } from '../redis/redis.service.js';
-import { AccountBlacklistService } from './account-blacklist.service.js';
 import { profileCacheKey, sessionCacheKey } from '../redis/cache-keys.js';
 import {
   isUniqueViolation,
@@ -53,8 +52,8 @@ const EMAIL_NOT_VERIFIED_MESSAGE =
   'Please verify your email address before signing in. Check your inbox for the link.';
 const SIGNUP_PENDING_MESSAGE =
   'Account created. Check your inbox to verify your email before signing in.';
-const ACCOUNT_BLOCKED_MESSAGE =
-  'This account was deleted and cannot be created again. Contact an administrator if you believe this is a mistake.';
+const SEEDER_UNAVAILABLE_MESSAGE =
+  'Could not create your account right now. Please try again.';
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 const normalizeUsername = (
@@ -74,11 +73,9 @@ export class AuthService implements OnModuleInit {
     private prisma: PrismaService,
     private readonly passwordHasher: PasswordHasher,
     private readonly twoFactor: TwoFactorService,
-    private readonly seedEvents: SeedEventsService,
-    // private readonly seedClient: SeedClient,
+    private readonly seedClient: SeedClient,
     private readonly emailVerification: EmailVerificationService,
     private readonly redis: RedisService,
-    private readonly blacklist: AccountBlacklistService,
   ) {}
 
   async onModuleInit() {
@@ -115,24 +112,22 @@ export class AuthService implements OnModuleInit {
 
     const passwordHash = await this.passwordHasher.hash(password);
     try {
-      await this.prisma.$transaction(async (tx) => {
-        const admin = await tx.user.create({
-          data: {
-            userTagId: newTag(),
-            username,
-            email,
-            passwordHash,
-            role: Role.ADMIN,
-            emailVerifiedAt: new Date(),
-          },
-        });
-        await this.seedEvents.enqueue(
-          tx,
-          admin.userId,
-          admin.userTagId,
-          'created',
-        );
+      const admin = await this.prisma.user.create({
+        data: {
+          userTagId: newTag(),
+          username,
+          email,
+          passwordHash,
+          role: Role.ADMIN,
+          emailVerifiedAt: new Date(),
+        },
       });
+      const seeded = await this.seedUser(admin);
+      if (!seeded) {
+        this.logger.error(
+          `Admin account created but the user-seeder refused it (${admin.userTagId})`,
+        );
+      }
     } catch (err) {
       if (isUniqueViolation(err)) {
         this.logger.log(`Admin account for ${email} already exists (race)`);
@@ -141,6 +136,27 @@ export class AuthService implements OnModuleInit {
       throw err;
     }
     this.logger.log(`Admin account created for ${email}`);
+  }
+
+  /** Push one user to the UserSeeder. Returns false when it did not accept it. */
+  private async seedUser(user: {
+    userTagId: string;
+    username: string;
+    email: string;
+    avatarUrl: string | null;
+  }): Promise<boolean> {
+    const result = await this.seedClient.send({
+      userTagId: user.userTagId,
+      username: user.username,
+      email: user.email,
+      avatarUrl: user.avatarUrl,
+    });
+    if (!result.ok) {
+      this.logger.warn(
+        `user-seeder rejected ${user.userTagId}: ${result.error}`,
+      );
+    }
+    return result.ok;
   }
 
   private publicUser(user: {
@@ -281,10 +297,6 @@ export class AuthService implements OnModuleInit {
   }
 
   async signup(dto: SignUpDto) {
-    if (await this.blacklist.isBlocked(dto.email, dto.username)) {
-      throw new ForbiddenException(ACCOUNT_BLOCKED_MESSAGE);
-    }
-
     const existingEmail = await this.prisma.user.findUnique({
       where: { email: dto.email },
     });
@@ -308,6 +320,11 @@ export class AuthService implements OnModuleInit {
           passwordHash,
         },
       });
+
+      if (!(await this.seedUser(created))) {
+        await this.prisma.user.delete({ where: { userId: created.userId } });
+        throw new ServiceUnavailableException(SEEDER_UNAVAILABLE_MESSAGE);
+      }
 
       await this.emailVerification.sendVerification(
         created.userId,
@@ -465,10 +482,6 @@ export class AuthService implements OnModuleInit {
         throw new ConflictException(OAUTH_EMAIL_CONFLICT_MESSAGE);
       }
 
-      if (await this.blacklist.isBlocked(email)) {
-        throw new ForbiddenException(ACCOUNT_BLOCKED_MESSAGE);
-      }
-
       user = await this.createOAuthUser({
         ...profile,
         email,
@@ -485,33 +498,30 @@ export class AuthService implements OnModuleInit {
         avatarUrl: existing.avatarUrl,
         emailVerifiedAt: existing.emailVerifiedAt,
       };
-      user = await this.prisma.$transaction(async (tx) => {
-        const updated = await tx.user.update({
-          where: { userId: existing.userId },
-          data: {
-            avatarUrl: profile.avatarUrl ?? existing.avatarUrl,
-            ...(profile.emailVerified && !existing.emailVerifiedAt
-              ? { emailVerifiedAt: new Date() }
-              : {}),
-          },
-          include: { twoFactor: true },
-        });
-        await this.seedEvents.enqueueIfChanged(tx, previous, {
-          userId: updated.userId,
-          userTagId: updated.userTagId,
-          username: updated.username,
-          email: updated.email,
-          role: updated.role,
-          avatarUrl: updated.avatarUrl,
-        });
-        return updated;
+      const updated = await this.prisma.user.update({
+        where: { userId: existing.userId },
+        data: {
+          avatarUrl: profile.avatarUrl ?? existing.avatarUrl,
+          ...(profile.emailVerified && !existing.emailVerifiedAt
+            ? { emailVerifiedAt: new Date() }
+            : {}),
+        },
+        include: { twoFactor: true },
       });
+      user = updated;
+
+      const changed = ['username', 'email', 'role', 'avatarUrl'].some(
+        (field) =>
+          previous[field as keyof typeof previous] !==
+          updated[field as keyof typeof updated],
+      );
+      if (changed) await this.seedUser(updated);
 
       if (
-        user.avatarUrl !== previous.avatarUrl ||
-        (Boolean(user.emailVerifiedAt) && !previous.emailVerifiedAt)
+        updated.avatarUrl !== previous.avatarUrl ||
+        (Boolean(updated.emailVerifiedAt) && !previous.emailVerifiedAt)
       ) {
-        await this.redis.del(profileCacheKey(user.userId));
+        await this.redis.del(profileCacheKey(updated.userId));
       }
     }
 
@@ -541,31 +551,28 @@ export class AuthService implements OnModuleInit {
           : `${profile.username}_${randomBytes(3).toString('hex')}`;
 
       try {
-        return await this.prisma.$transaction(async (tx) => {
-          const created = await tx.user.create({
-            data: {
-              userTagId: newTag(),
-              username,
-              email: profile.email,
-              avatarUrl: profile.avatarUrl,
-              emailVerifiedAt: new Date(),
-              accounts: {
-                create: {
-                  provider: profile.provider,
-                  providerAccountId: profile.providerId,
-                },
+        const created = await this.prisma.user.create({
+          data: {
+            userTagId: newTag(),
+            username,
+            email: profile.email,
+            avatarUrl: profile.avatarUrl,
+            emailVerifiedAt: new Date(),
+            accounts: {
+              create: {
+                provider: profile.provider,
+                providerAccountId: profile.providerId,
               },
             },
-            include: { twoFactor: true },
-          });
-          await this.seedEvents.enqueue(
-            tx,
-            created.userId,
-            created.userTagId,
-            'created',
-          );
-          return created;
+          },
+          include: { twoFactor: true },
         });
+
+        if (!(await this.seedUser(created))) {
+          await this.prisma.user.delete({ where: { userId: created.userId } });
+          throw new ServiceUnavailableException(SEEDER_UNAVAILABLE_MESSAGE);
+        }
+        return created;
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
 

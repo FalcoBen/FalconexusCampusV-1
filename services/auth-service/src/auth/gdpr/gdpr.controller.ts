@@ -6,7 +6,6 @@ import {
   HttpStatus,
   Post,
 } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
 import { GdprService } from './gdpr.service.js';
 import { ConfirmDeletionDto } from './dto/confirm-deletion.dto.js';
 
@@ -14,7 +13,6 @@ import { ConfirmDeletionDto } from './dto/confirm-deletion.dto.js';
 export class GdprController {
   constructor(private readonly gdpr: GdprService) {}
 
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('delete/confirm')
   @HttpCode(HttpStatus.OK)
   async deleteConfirm(@Body() dto: ConfirmDeletionDto) {

@@ -17,7 +17,6 @@ import {
   Header,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { Throttle, SkipThrottle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
 import { GdprService } from './gdpr/gdpr.service.js';
 import { isExportFormat } from './gdpr/gdpr-export.util.js';
@@ -44,8 +43,6 @@ export class AuthController {
     private readonly gdpr: GdprService,
   ) {}
 
-
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('signup')
   @HttpCode(HttpStatus.CREATED)
   async signup(@Body() signupDto: SignUpDto) {
@@ -53,7 +50,6 @@ export class AuthController {
     return { message: result.message };
   }
 
-  @Throttle({ default: { limit: 60, ttl: 60_000 } })
   @Post('signin')
   @HttpCode(HttpStatus.OK)
   async signin(
@@ -62,7 +58,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     const result = await this.authService.signin(dto, sessionMeta(req));
-    
+
     if ('isTwoFactorRequired' in result) {
       res.cookie(
         TWO_FACTOR_COOKIE,
@@ -87,7 +83,6 @@ export class AuthController {
     return { ...profile, expiresAt: current.expiresAt };
   }
 
-  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('session/refresh')
   @HttpCode(HttpStatus.OK)
   async refreshSession(
@@ -125,7 +120,6 @@ export class AuthController {
    * the throttle here does not open a brute-force path — it only removes
    * the throttle-to-500 conversion on the internal verify subrequest.
    */
-  @SkipThrottle()
   @UseGuards(SessionAuthGuard)
   @Get('verify')
   async verify(@Req() req: any, @Res({ passthrough: true }) res: Response) {
@@ -134,7 +128,6 @@ export class AuthController {
     return { userTagId: req.user.userTag };
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('email/change')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -148,8 +141,6 @@ export class AuthController {
         not_found: 'Account not found.',
         same_email: 'That is already your email address.',
         email_taken: 'That email address is already in use.',
-        blacklisted:
-          'That email address belongs to a deleted account and cannot be used again.',
       };
       throw new ConflictException(messages[result.reason] ?? 'Request failed.');
     }
@@ -159,8 +150,6 @@ export class AuthController {
     };
   }
 
-
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Get('gdpr/export')
   @Header('Cache-Control', 'no-store')
@@ -183,7 +172,6 @@ export class AuthController {
     return new StreamableFile(file.body);
   }
 
-  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseGuards(SessionAuthGuard)
   @Post('gdpr/delete/request')
   @HttpCode(HttpStatus.ACCEPTED)

@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import type { Request } from 'express';
 
 export const OAUTH_STATE_COOKIE = 'oauth_state';
@@ -69,8 +69,7 @@ export class CookieStateStore {
     const valid =
       typeof cookieState === 'string' &&
       typeof providedState === 'string' &&
-      cookieState.length === providedState.length &&
-      timingSafeEqual(Buffer.from(cookieState), Buffer.from(providedState));
+      cookieState === providedState;
 
     if (!valid) {
       return callback(null, false, {

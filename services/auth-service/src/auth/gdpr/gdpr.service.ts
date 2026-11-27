@@ -18,7 +18,6 @@ import {
   SeedClient,
   type WorkspaceSnapshot,
 } from '../../seeding/seed-client.service.js';
-import { AccountBlacklistService } from '../account-blacklist.service.js';
 import {
   profileCacheKey,
   sessionCacheKeyFromHash,
@@ -45,11 +44,9 @@ export class GdprService {
     private readonly passwordHasher: PasswordHasher,
     private readonly redis: RedisService,
     private readonly seedClient: SeedClient,
-    private readonly blacklist: AccountBlacklistService,
   ) {}
 
   private link(path: string, rawToken: string): string {
-
     const base = process.env.FRONTEND_URL;
     return `${base}${path}#token=${encodeURIComponent(rawToken)}`;
   }
@@ -311,13 +308,6 @@ export class GdprService {
       // cascades to accounts / sessions / two_factor / auth_tokens.
       await tx.session.deleteMany({ where: { userId: user.userId } });
       await tx.user.delete({ where: { userId: user.userId } });
-      // Same transaction: deletion and blacklisting succeed or fail together,
-      // so a deleted account can never be signed up again (email/username).
-      await this.blacklist.block(tx, {
-        email,
-        username,
-        reason: 'gdpr_self_service',
-      });
     });
 
     // The account is gone; drop only THIS user's cached profile and session

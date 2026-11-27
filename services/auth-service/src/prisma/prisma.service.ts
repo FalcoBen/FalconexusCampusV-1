@@ -62,17 +62,4 @@ export class PrismaService
   async onModuleDestroy() {
     await this.$disconnect(); // release pool connections on graceful shutdown
   }
-
-  /**
-   * Readiness probe: exercises the real pool rather than a cached flag, and
-   * returns false instead of throwing so the health endpoint can answer 503.
-   */
-  async ping(): Promise<boolean> {
-    try {
-      await this.$queryRaw`SELECT 1`;
-      return true;
-    } catch {
-      return false;
-    }
-  }
 }

@@ -1,8 +1,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-// Returns the public URL of the stored copy, or null on any failure.
-// It never throws: a broken avatar must not block sign-in.
 export async function mirrorIntraAvatar(
   sourceUrl: string,
   accessToken: string,

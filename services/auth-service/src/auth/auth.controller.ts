@@ -25,6 +25,7 @@ import { SignUpDto } from './dto/signup.dto.js';
 import { SignInDto } from './dto/signin.dto.js';
 import { ChangeEmailDto } from './email/dto/change-email.dto.js';
 import { SessionAuthGuard } from './session-auth.guard.js';
+import { ThrottlerGuard, Throttle } from '@nestjs/throttler';
 import { GithubAuthGuard } from './guards/github-auth.guard.js';
 import { GoogleAuthGuard } from './guards/google-auth.guard.js';
 import { IntraAuthGuard } from './guards/intra42-auth.gard.js';
@@ -50,7 +51,10 @@ export class AuthController {
     return { message: result.message };
   }
 
+
   @Post('signin')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
+  @UseGuards(ThrottlerGuard)
   @HttpCode(HttpStatus.OK)
   async signin(
     @Body() dto: SignInDto,

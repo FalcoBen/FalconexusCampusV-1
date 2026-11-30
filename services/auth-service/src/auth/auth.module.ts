@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { PassportModule } from '@nestjs/passport';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { PasswordHasher } from '@nestjs/authentication';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { SeedingModule } from '../seeding/seeding.module.js';
@@ -22,6 +23,7 @@ import { GdprModule } from './gdpr/gdpr.module.js';
     PassportModule,
     EmailModule,
     GdprModule,
+    ThrottlerModule.forRoot([{ limit: 10, ttl: 60_000 }]),
   ],
   controllers: [AuthController, TwoFactorController],
   providers: [

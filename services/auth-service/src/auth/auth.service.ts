@@ -79,7 +79,14 @@ export class AuthService implements OnModuleInit {
   ) {}
 
   async onModuleInit() {
-    await this.bootstrapAdmin();
+    try {
+      await this.bootstrapAdmin();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      this.logger.error(
+        `Admin bootstrap skipped, database not reachable at startup: ${message}`,
+      );
+    }
   }
 
   private async bootstrapAdmin() {
@@ -241,7 +248,10 @@ export class AuthService implements OnModuleInit {
       userTag: string;
       expiresAt: number;
     }>(cacheKey);
-    if (cached?.userTag && cached.expiresAt) return cached;
+    if (cached?.userTag && cached.expiresAt) {
+      if (cached.expiresAt > Date.now()) return cached;
+      await this.redis.del(cacheKey);
+    }
 
     const session = await this.prisma.session.findUnique({
       where: { tokenHash: hashToken(token) },

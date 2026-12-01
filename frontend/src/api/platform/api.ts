@@ -1,5 +1,3 @@
-import { apiFetch, isOutageError } from './outage';
-
 // Same-origin behind the gateway (and the Vite dev proxy): use absolute
 // public paths so the constants do not depend on the current route. Without
 // the leading slash, "api/settings" resolves against the page path and becomes
@@ -217,19 +215,10 @@ export const DashboardAPI = {
   get: async (userTagId?: string, fresh = false): Promise<DashboardPayload | null> => {
     const activeTag = userTagId || '';
     const url = fresh ? `/api/dashboard?fresh=true&_t=${Date.now()}` : '/api/dashboard';
-    let res: Response;
-    try {
-      res = await apiFetch(url, {
-        headers: activeTag ? { 'x-user-tag': activeTag } : {},
-        cache: fresh ? 'no-store' : 'default',
-      });
-    } catch (error) {
-      // An outage is not a dashboard with empty fields: keep returning null so
-      // the caller renders its empty state instead of an error string. The
-      // gateway's 424 is thrown as OutageError by apiFetch.
-      if (isOutageError(error)) return null;
-      throw error;
-    }
+    const res = await fetch(url, {
+      headers: activeTag ? { 'x-user-tag': activeTag } : {},
+      cache: fresh ? 'no-store' : 'default',
+    });
 
     // Direct-to-service call that bypassed the gateway.
     if (res.status === 503) {
@@ -262,7 +251,7 @@ export const DashboardAPI = {
 export const ScheduleAPI = {
   // Get all schedule tasks for the user (sends x-user-tag header)
   getAll: async (userTagId?: string): Promise<ScheduleItem[]> => {
-    const res = await apiFetch(SCHEDULE_API_URL, {
+    const res = await fetch(SCHEDULE_API_URL, {
       headers: userTagId ? { 'x-user-tag': userTagId } : {},
     });
 

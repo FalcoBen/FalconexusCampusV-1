@@ -119,14 +119,13 @@ export default function CreateAccountForm({ onSubmit, loading, error }: SignUpPr
         </div>
         <FieldError message={errors.password?.message && t(errors.password.message)} />
       </div>
-      {/* <!-- ************************************************************************************************************************************************************************************************************************************************************************************************************************************** --> */}
+
       <button className="auth-submit-button" id="submit-btn" type="submit" disabled={loading}>
         <span className="material-symbols-outlined text-headline-sm" id="btn-icon">
           {loading ? 'progress_activity' : 'person_add'}
         </span>
         <span id="btn-text">{loading ? t('auth.signUpForm.loadingBtn', 'Creating Account...') : t('auth.signUpForm.submitBtn', 'Create Workspace Account')}</span>
       </button>
-      {/* <!-- ************************************************************************************************************************************************************************************************************************************************************************************************************************************** --> */}
     </form>
   );
 }

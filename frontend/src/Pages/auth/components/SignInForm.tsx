@@ -106,7 +106,7 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
 
       <button className="auth-submit-button" id="submit-btn" type="submit" disabled={loading}>
         <span className="material-symbols-outlined text-headline-sm" id="btn-icon">
-          {loading ? 'progress_activity' : 'login'} {/* You can animate rotation if you want! */}
+          {loading ? 'progress_activity' : 'login'}
         </span>
         <span id="btn-text">{loading ? t('auth.signInForm.loadingBtn', 'Signing In...') : t('auth.signInForm.submitBtn', 'Sign In to Workspace')}</span>
       </button>

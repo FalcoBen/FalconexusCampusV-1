@@ -33,7 +33,6 @@ function SearchBar() {
     const searchRef = useRef<HTMLDivElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // Close on outside click
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (searchRef.current && !searchRef.current.contains(e.target as Node)) {
@@ -77,7 +76,6 @@ function SearchBar() {
                 />
             </div>
 
-            {/* Search Dropdown / Command Palette */}
             {isOpen && (
                 <div className="absolute top-12 left-space-md right-space-md bg-surface-container/95 backdrop-blur-xl border border-outline rounded-xl p-space-xs z-50 animate-fadeIn max-h-80 overflow-y-auto">
                     <div className="p-2 border-b border-outline flex items-center justify-between text-xs text-text-muted">
@@ -144,7 +142,6 @@ function NotificationDropdown() {
 
     const userTagId = user?.userTagId;
 
-    // Load persisted read notifications from localStorage
     useEffect(() => {
         try {
             const saved = localStorage.getItem('nexus_read_notifications');
@@ -152,7 +149,6 @@ function NotificationDropdown() {
                 readIdsRef.current = new Set(JSON.parse(saved));
             }
         } catch {
-            // ignore
         }
     }, []);
 
@@ -163,7 +159,6 @@ function NotificationDropdown() {
         const now = new Date();
         const items: NotificationItem[] = [];
 
-        // 1. Detect Tasks whose scheduled time has arrived ("fach tssl w9ita dyal chi task mn schedule tl3ha bli wsslat lw9t")
         schedules.forEach((task) => {
             const dynamic = applyDynamicStatus(task, now);
             const taskTitle: NotificationText = (t) => task.title || task.name || t('notification.untitledTask');
@@ -191,8 +186,6 @@ function NotificationDropdown() {
             }
         });
 
-        // 2. Live Actions from Dashboard ("dok live actions li f dashboard t7thom nit homa f notification")
-        // A. Completed tasks
         schedules
             .filter((s) => s.status === 'finished')
             .slice(-3)
@@ -210,7 +203,6 @@ function NotificationDropdown() {
                 });
             });
 
-        // B. Upcoming tasks
         schedules
             .filter((s) => s.status === 'upcoming')
             .slice(0, 4)
@@ -232,7 +224,6 @@ function NotificationDropdown() {
                 });
             });
 
-        // C. Notes from study knowledge base
         const realNotes = notes.filter((n: any) => n.type === 'note' || !n.type);
         const totalNotes = realNotes.length;
         realNotes.forEach((n: any, idx: number) => {
@@ -280,7 +271,6 @@ function NotificationDropdown() {
             items.push(notif);
         });
 
-        // D. Live Study Rooms
         if (roomsCount > 0) {
             const id = `act-rooms-${roomsCount}`;
             items.push({
@@ -295,7 +285,6 @@ function NotificationDropdown() {
             });
         }
 
-        // Sort: urgent tasks first, then unread first, then newest
         items.sort((a, b) => {
             if (a.urgent && !b.urgent) return -1;
             if (!a.urgent && b.urgent) return 1;
@@ -324,7 +313,6 @@ function NotificationDropdown() {
         } catch {}
     };
 
-    // Close on outside click
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
@@ -335,14 +323,11 @@ function NotificationDropdown() {
         return () => document.removeEventListener('mousedown', handleClickOutside);
     }, []);
 
-    // Periodic background sync (polls every 3s) & event-driven sync
     useEffect(() => {
         if (!userTagId) return;
 
-        // Fetch data once on mount
         syncNotifications();
 
-        // Check every 3 seconds so incoming friend requests, tasks, and notes appear automatically without refresh
         const interval = setInterval(() => {
             if (!document.hidden) {
                 syncNotifications();
@@ -380,7 +365,6 @@ function NotificationDropdown() {
                 JSON.stringify(Array.from(readIdsRef.current))
             );
         } catch {
-            // ignore
         }
     };
 
@@ -397,7 +381,6 @@ function NotificationDropdown() {
                 JSON.stringify(Array.from(readIdsRef.current))
             );
         } catch {
-            // ignore
         }
     };
 
@@ -555,7 +538,6 @@ function LanguageSelectorDropdown({ userTagId }: { userTagId?: string }) {
         void i18n.changeLanguage(code).catch(() => {});
         setIsOpen(false);
 
-        // Persist directly to backend database (PostgreSQL settings)
         if (userTagId) {
             void SettingsAPI.update({ language: code }, userTagId).catch(() => {});
         }
@@ -623,7 +605,6 @@ export function MyNavbar({
         avatarUrl: user?.avatarUrl || null,
     });
 
-    // 1. Fetch live profile/settings from Settings API
     useEffect(() => {
         let isMounted = true;
         const activeTag = user?.userTagId;
@@ -653,7 +634,6 @@ export function MyNavbar({
         };
     }, [user]);
 
-    // 2. Listen for live profile updates from Settings page
     useEffect(() => {
         const handleProfileUpdate = (event: Event) => {
             const customEvent = event as CustomEvent;
@@ -702,11 +682,9 @@ export function MyNavbar({
                 </Link>
             </div>
 
-            {/* Interactive Search Bar with Dropdown */}
             <SearchBar />
 
             <div className="flex items-center gap-1.5 sm:gap-space-sm lg:gap-space-md shrink-0">
-                {/* Language Switcher Dropdown */}
                 <LanguageSelectorDropdown userTagId={user?.userTagId} />
                 <ThemeToggle />
 
@@ -721,7 +699,6 @@ export function MyNavbar({
                     <span className="hidden sm:inline font-label-md text-label-md">{t('nav.copilot', 'Copilot')}</span>
                 </button>
 
-                {/* Interactive Notification Menu */}
                 <NotificationDropdown />
 
                 <UserProfile userProf={userProf} />

@@ -87,7 +87,7 @@ export function MySidebare({
                             {isCollapsed ? "dock_to_left" : "dock_to_right"}
                         </span>
                     </button>
-                    {/* Mobile Close Button */}
+                    
                     <button
                         aria-label="Close Sidebar"
                         className="lg:hidden p-1 rounded text-text-muted hover:text-text-main hover:bg-surface-container-high transition-colors cursor-pointer flex items-center justify-center"

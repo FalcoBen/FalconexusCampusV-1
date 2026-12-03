@@ -1,11 +1,3 @@
-/**
- * Email bodies, kept as plain TypeScript strings.
- *
- * No template engine: a couple of transactional emails do not justify Handlebars,
- * MJML or React Email (extra dependencies, extra memory, extra failure surface).
- * Every value we interpolate is escaped first, so a username can never inject
- * markup into the message.
- */
 
 const escapeHtml = (value: string) =>
   value
@@ -15,7 +7,6 @@ const escapeHtml = (value: string) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 
-/** Shared shell so every mail looks the same. `body` is already-built HTML. */
 function layout(bodyHtml: string): string {
   return `<!DOCTYPE html>
 <html>

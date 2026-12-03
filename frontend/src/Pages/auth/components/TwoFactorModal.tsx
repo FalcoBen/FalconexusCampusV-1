@@ -117,7 +117,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
       <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-outline bg-bg-surface p-6 text-on-surface">
-        {/* Header */}
         <div className="flex items-center justify-between border-b border-outline pb-4">
           <div className="flex items-center gap-2">
             <ShieldCheck className="text-primary" size={22} />
@@ -132,7 +131,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
           </button>
         </div>
 
-        {/* Error Alert */}
         {error && (
           <div className="mt-4 flex items-center gap-2 rounded-lg bg-red-500/10 p-3 text-xs text-red-400 border border-red-500/20">
             <AlertCircle className="shrink-0" size={16} />
@@ -140,7 +138,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
           </div>
         )}
 
-        {/* STEP 0: Initial Screen */}
         {step === 'idle' && (
           <form onSubmit={handleStartSetup} className="mt-6 flex flex-col items-center text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-container/20 text-primary mb-4">
@@ -151,7 +148,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
               {t('auth.twoFactorModal.protectDesc', 'An extra layer of security to your NexusCampus account using Google Authenticator, Authy, or 1Password.')}
             </p>
 
-            {/* Password confirmation input for H4 re-authentication */}
             <div className="w-full mb-4">
               <label className="block text-left text-xs text-text-muted mb-1 font-medium">
                 {t('auth.twoFactorModal.confirmPwdLabel', 'Confirm your password (if your account uses one):')}
@@ -179,7 +175,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
           </form>
         )}
 
-        {/* STEP 1: Scan QR Code & Backup Codes */}
         {step === 'qr' && (
           <div className="mt-4 flex flex-col items-center">
             <p className="text-xs text-text-muted text-center mb-3">
@@ -190,7 +185,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
               <img src={qrCodeUrl} alt="2FA QR Code" className="h-36 w-36" />
             </div>
 
-            {/* Manual Secret Key */}
             <div className="mt-3 w-full rounded-lg bg-bg-input p-2 flex items-center justify-between border border-outline">
               <div className="flex flex-col truncate">
                 <span className="text-[10px] text-text-muted uppercase tracking-wider">
@@ -208,7 +202,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
               </button>
             </div>
 
-            {/* Emergency Backup Codes Section */}
             {backupCodes.length > 0 && (
               <div className="mt-3 w-full rounded-lg border border-amber-500/20 bg-amber-500/5 p-3">
                 <div className="flex items-center justify-between mb-2">
@@ -261,7 +254,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
           </div>
         )}
 
-        {/* STEP 2: Verify Code */}
         {step === 'verify' && (
           <form onSubmit={handleVerifyCode} className="mt-6 flex flex-col items-center">
             <p className="text-xs text-text-muted text-center mb-4">
@@ -296,7 +288,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
           </form>
         )}
 
-        {/* STEP 3: Success */}
         {step === 'success' && (
           <div className="mt-6 flex flex-col items-center text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-green-500/20 text-green-400 mb-4">

@@ -20,6 +20,5 @@ async function bootstrap() {
   );
   const port = process.env.PORT ?? 3005;
   await app.listen(port, '0.0.0.0');
-  console.log(`Dashboard settings service is running on: ${await app.getUrl()}`);
 }
 await bootstrap();

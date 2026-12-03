@@ -109,7 +109,6 @@ export class EmailVerificationService {
     return { ok: true as const };
   }
 
-  /** Confirm a pending email change and swap the verified address. */
   async confirmEmailChange(rawToken: string) {
     const token = await this.tokens.consume(rawToken, 'EMAIL_CHANGE');
     if (!token) return { ok: false as const, reason: 'invalid_or_expired' };

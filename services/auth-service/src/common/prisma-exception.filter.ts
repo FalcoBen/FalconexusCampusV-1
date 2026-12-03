@@ -10,13 +10,7 @@ import {
 import { BaseExceptionFilter } from '@nestjs/core';
 import { prismaErrorCode } from './prisma-errors.js';
 
-/**
- * Last-resort mapping for Prisma errors that no service-level handler caught.
- *
- * Signup and OAuth catch P2002 themselves because they can retry or return a
- * specific message; this filter makes sure a race in any other auth path is a
- * deterministic 409 instead of an opaque 500.
- */
+
 @Catch()
 export class PrismaExceptionFilter extends BaseExceptionFilter {
   private readonly logger = new Logger(PrismaExceptionFilter.name);

@@ -70,10 +70,6 @@ export class SeedClient {
     return Boolean(this.endpoint);
   }
 
-  /**
-   * Full, untruncated workspace for the GDPR export. Hits `/export`, where note
-   * content is complete and roadmaps, messages and settings are included.
-   */
   async fetchFullExport(userTagId: string): Promise<DashboardResult> {
     if (!this.base) {
       return { ok: false, error: 'SEEDER_URL is not set' };

@@ -19,8 +19,6 @@ export function DashboardLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isCopilotOpen, setIsCopilotOpen] = useState(false);
   const { user } = useAuth();
-  // Shared by every protected page: counts down to the session deadline and
-  // warns before it lapses. One instance here covers all child routes.
   const { isWarning, secondsLeft, staySignedIn } = useSessionExpiry();
   const [userNotes, setUserNotes] = useState<FileNode[]>([]);
   const [notesLoading, setNotesLoading] = useState(false);
@@ -32,7 +30,6 @@ export function DashboardLayout() {
   const [isNotesCopilotOpen, setIsNotesCopilotOpen] = useState(true);
   const isFixedCanvas = ['/ai-roadmap', '/notes', '/Live-Study-Rooms', '/live-study-rooms'].includes(normalizedPath);
 
-  // Automatically close mobile drawer when navigating
   useEffect(() => {
     setIsMobileSidebarOpen(false);
   }, [normalizedPath]);
@@ -107,8 +104,7 @@ export function DashboardLayout() {
         isMobileOpen={isMobileSidebarOpen}
         onCloseMobile={() => setIsMobileSidebarOpen(false)}
       />
-
-      {/* Mobile Drawer Backdrop */}
+\
       {isMobileSidebarOpen && (
         <div
           aria-hidden="true"

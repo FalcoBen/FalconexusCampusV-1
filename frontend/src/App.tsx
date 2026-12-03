@@ -17,17 +17,7 @@ import { AuthProvider } from './context/auth/AuthContext';
 import { MyPrivacyPolicy, MyTermsOfService } from './Pages/legal/LegalPage';
 import { AdminStatusPage } from './Pages/platform/adminStatusPage/AdminStatusPage';
 
-/**
- * Fallback for any render error in the router tree.
- *
- * Without this React Router replaces the page with its default "Unexpected
- * Application Error" screen, which shows a stack trace and offers no way out.
- * A crash in one route should not cost the user the whole app: this keeps them
- * on a page they can retry or navigate away from.
- *
- * React Router only catches render errors, so it is a last resort, not a
- * substitute for handling an unavailable service in the API layer.
- */
+
 function RouteErrorBoundary() {
   const error = useRouteError();
 

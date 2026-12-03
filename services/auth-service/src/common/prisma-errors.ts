@@ -22,11 +22,6 @@ const targetFields = (target: unknown): string[] => {
   return [];
 };
 
-/**
- * Column names (or the Postgres constraint/index name) behind a P2002.
- * Prisma usually reports `meta.target = ['email']`; some drivers report
- * `meta.field_name = 'users_email_key'` instead, so both are returned.
- */
 export const uniqueViolationFields = (error: unknown): string[] => {
   if (prismaErrorCode(error) !== 'P2002') return [];
   const meta = asKnownError(error)?.meta;
@@ -35,10 +30,6 @@ export const uniqueViolationFields = (error: unknown): string[] => {
   return fields;
 };
 
-/**
- * True for a P2002. With `field`, only when that column (or a constraint name
- * containing it) caused the violation.
- */
 export const isUniqueViolation = (error: unknown, field?: string): boolean => {
   if (prismaErrorCode(error) !== 'P2002') return false;
   if (!field) return true;

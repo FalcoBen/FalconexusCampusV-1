@@ -197,7 +197,6 @@ export const DashboardAPI = {
         headers: activeTag ? { 'x-user-tag': activeTag } : {},
       });
     } catch {
-      // ignore
     }
   },
 };

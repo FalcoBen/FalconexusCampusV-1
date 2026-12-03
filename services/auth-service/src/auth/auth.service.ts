@@ -144,7 +144,6 @@ export class AuthService implements OnModuleInit {
     this.logger.log(`Admin account created for ${email}`);
   }
 
-  /** Push one user to the UserSeeder. Returns false when it did not accept it. */
   private async seedUser(user: {
     userTagId: string;
     username: string;

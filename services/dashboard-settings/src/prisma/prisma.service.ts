@@ -48,7 +48,6 @@ export class PrismaService
       try {
         await this.$disconnect();
       } catch {
-        // ignore
       }
     }
   }

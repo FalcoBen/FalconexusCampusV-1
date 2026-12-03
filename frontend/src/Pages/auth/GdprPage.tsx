@@ -84,7 +84,6 @@ export function GdprPage() {
         </p>
       </header>
 
-      {/* Export */}
       <section className="rounded-xl border border-outline bg-surface-container/80 p-space-lg backdrop-blur-md space-y-4">
         <div className="flex items-center gap-2.5">
           <span className="material-symbols-outlined text-primary text-2xl">download</span>
@@ -151,7 +150,6 @@ export function GdprPage() {
         </button>
       </section>
 
-      {/* Deletion */}
       <section className="space-y-4 rounded-xl border border-error/20 bg-surface-container/80 p-space-lg backdrop-blur-md">
         <div className="flex items-center gap-2.5">
           <span className="material-symbols-outlined text-error text-2xl">delete_forever</span>

@@ -90,7 +90,6 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
 
       <form onSubmit={handleVerify} className="space-y-6">
         {!useBackupCode ? (
-          /* 6 Separate OTP Digit Inputs */
           <div className="flex justify-between gap-1.5 sm:gap-2">
             {digits.map((digit, idx) => (
               <input
@@ -109,7 +108,6 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
             ))}
           </div>
         ) : (
-          /* Single Text Input for Backup Codes */
           <div>
             <input
               type="text"
@@ -144,7 +142,6 @@ export default function TwoFactorVerifyForm({ onSuccess, onBack }: TwoFactorVeri
           {loading ? t('auth.twoFactor.verifying', 'Verifying...') : t('auth.twoFactor.verifyBtn', 'Verify')}
         </button>
 
-        {/* Toggle between OTP and Backup Code */}
         <div className="pt-2 flex flex-col gap-2">
           <button
             type="button"

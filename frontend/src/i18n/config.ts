@@ -37,10 +37,10 @@ i18n
     },
   });
 
-// Apply document direction for initial language
+
 applyDocumentDirection(i18n.language || 'en');
 
-// Update document direction and localStorage on language changes
+
 i18n.on('languageChanged', (lng: string) => {
   applyDocumentDirection(lng);
   try {

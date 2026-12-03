@@ -7,7 +7,7 @@ const url = process.env[`${svc.toUpperCase()}_MIGRATE_URL`]
 if (!url) throw new Error(`${svc.toUpperCase()}_MIGRATE_URL not set`)
 
 export default defineConfig({
-  schema: `schema/${svc}/schema.prisma`,       // relative to this file
+  schema: `schema/${svc}/schema.prisma`,
   migrations: { path: `migrations/${svc}` },
-  datasource: { url },                          // Prisma 7. Prisma 6: remove, use env() in schema
+  datasource: { url },
 })

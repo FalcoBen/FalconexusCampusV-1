@@ -211,7 +211,6 @@ export class DashboardService {
         return parsed;
       }
     } catch {
-      // Ignore cache retrieval errors during fallback
     }
     return emptyDashboardPayload();
   }

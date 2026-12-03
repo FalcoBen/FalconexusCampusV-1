@@ -267,7 +267,6 @@ export class SettingsService {
         }
       }
     } catch {
-      // UserSeeder offline or timeout
     }
     return null;
   }

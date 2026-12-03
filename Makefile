@@ -39,8 +39,4 @@ fclean: .env
 
 re: clean build up
 
-heal:
-	bash tools/heal.sh
-
-
-.PHONY: all build db migrate migrate-force up down logs ps clean fclean re verify heal
+.PHONY: all build db migrate migrate-force up down logs ps clean fclean re

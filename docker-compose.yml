@@ -224,9 +224,6 @@ services:
       USER_SEEDER_URL: http://user-seeder:6969
       USER_SEEDER_KEY: ${SEEDER_SHARED_SECRET}
       REDIS_URL: ${REDIS_URL}
-      SCHEDULE_SERVICE_URL: http://schedule-service:3002
-      STUDY_SERVICE_URL: http://study-service:3000
-      CHAT_SERVICE_URL: http://chat-system:3000
     depends_on:
       pgbouncer:
         condition: service_healthy

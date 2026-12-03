@@ -5,7 +5,6 @@ import type { Role } from '../../../types/auth/auth';
 export default function ProtectedRoute({ roles }: { roles?: Role[] }) {
   const { user, loading } = useAuth();
 
-  // [fahd] waiting for the profile check
   if (loading) {
     return (
       <div className="grid min-h-screen place-items-center bg-app text-sm text-muted">

@@ -43,7 +43,6 @@ export const TwoFactorModal = ({ isOpen, onClose, onSuccess, hasPassword = true 
     onClose();
   };
 
-  // QR Code generation from the backend
   const handleStartSetup = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);

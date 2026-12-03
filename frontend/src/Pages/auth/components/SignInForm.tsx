@@ -45,7 +45,6 @@ export default function SignInForm({ onSubmit, loading, error, initialValues }: 
 
   const onSubmitForm: SubmitHandler<SignInFormValues> = (data: any) => {
     onSubmit(data.email, data.password);
-    // console.log(data.email, data.password);
   };
 
   return (

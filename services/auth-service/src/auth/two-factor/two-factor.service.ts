@@ -18,7 +18,6 @@ const LOCKED_MESSAGE =
 
 type CheckMode = 'setup' | 'login';
 
-// Backup codes are stored as a plain sha256 of the normalised code.
 const hashBackupCode = (code: string): string =>
   createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
 

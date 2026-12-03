@@ -11,8 +11,6 @@ export type AuthUser = {
   hasPassword?: boolean;
 };
 
-// Shape of GET /api/auth/session. `expiresAt` is the absolute session deadline
-// in epoch milliseconds; the frontend counts down to it to warn the user.
 export type SessionResponse = {
   user: AuthUser | null;
   expiresAt?: number;

@@ -13,33 +13,16 @@ const FORMATS: { value: ExportFormat; label: string; hint: string }[] = [
   { value: 'json', label: 'JSON', hint: 'auth.gdpr.jsonHint' },
 ];
 
-/**
- * "Privacy & data" — the session-guarded home of the GDPR module.
- *
- * Two operations:
- *   - Export my data: downloads the identity snapshot as PDF, CSV or JSON, and
- *     emails a notice.
- *   - Delete my account: a two-step, password-confirmed flow. Step 1 is a
- *     warning + a first confirm; step 2 asks for the password. The backend then
- *     emails a single-use link, and nothing is removed until that link is opened.
- *
- * Scope: the export and the deletion cover the whole account. auth-service owns
- * the identity rows; the UserSeeder removes and exports the content held by the
- * other services (chat messages and attachments, study notes/folders, roadmaps,
- * schedules and settings) in the same operation.
- */
+
 export function GdprPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  // Old cached sessions may not carry the flag; requiring a password is the
-  // safer default, and OAuth-only accounts report false explicitly.
   const hasPassword = user?.hasPassword !== false;
   const [format, setFormat] = useState<ExportFormat>('pdf');
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportDone, setExportDone] = useState(false);
 
-  // Delete flow: 'idle' -> 'warned' (second chance) -> 'password' -> 'sent'
   const [deleteStep, setDeleteStep] = useState<'idle' | 'warned' | 'password' | 'sent'>('idle');
   const [deletePassword, setDeletePassword] = useState('');
   const [deleteRequesting, setDeleteRequesting] = useState(false);
@@ -76,7 +59,6 @@ export function GdprPage() {
       const data = (
         err as { response?: { data?: { code?: string; message?: string } } }
       )?.response?.data;
-      // The account has a password but none was sent: move to the password step.
       if (data?.code === 'PASSWORD_REQUIRED') {
         setDeleteStep('password');
       } else {
@@ -201,7 +183,6 @@ export function GdprPage() {
           </button>
         )}
 
-        {/* First confirmation: the warning + a second chance to back out. */}
         {deleteStep === 'warned' && (
           <div className="space-y-3 rounded-lg border border-error/30 bg-error/5 p-4">
             <div className="flex items-start gap-2 text-xs text-error">
@@ -231,7 +212,6 @@ export function GdprPage() {
           </div>
         )}
 
-        {/* Second confirmation: prove it is you with the account password. */}
         {deleteStep === 'password' && (
           <form
             onSubmit={(event) => {

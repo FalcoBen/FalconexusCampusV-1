@@ -48,6 +48,6 @@ export class PrismaService
   }
 
   async onModuleDestroy() {
-    await this.$disconnect(); // release pool connections on graceful shutdown
+    await this.$disconnect();
   }
 }

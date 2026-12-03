@@ -367,6 +367,7 @@ services:
        VITE_GATEWAY_URL : ${VITE_GATEWAY_URL}
        VITE_HMR_PORT : ${GATEWAY_HTTPS_PORT}
        VITE_HMR_PROTOCOL : ${VITE_HMR_PROTOCOL}
+       VITE_MAILPIT_URL : ${VITE_MAILPIT_URL}
     depends_on:
       auth-service:
         condition: service_healthy

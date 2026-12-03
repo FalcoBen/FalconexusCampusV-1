@@ -68,8 +68,6 @@ const router = createBrowserRouter([
         <Outlet />
       </AuthProvider>
     ),
-    // A route-level errorElement stops a single component's exception from
-    // replacing the entire app with React Router's default error page.
     errorElement: <RouteErrorBoundary />,
     children: [
       { path: '/auth', element: <AuthPage /> },

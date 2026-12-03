@@ -8,7 +8,7 @@ import { PrismaService } from '../../prisma/prisma.service.js';
 import { AuthTokenService } from './auth-token.service.js';
 
 const ABANDONED_AFTER_MS = 48 * 60 * 60 * 1000;
-const SWEEP_INTERVAL_MS = 60 * 60 * 1000; // hourly
+const SWEEP_INTERVAL_MS = 60 * 60 * 1000;
 
 @Injectable()
 export class AuthCleanupService implements OnModuleInit, OnModuleDestroy {
@@ -36,7 +36,7 @@ export class AuthCleanupService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async tick() {
-    if (this.running) return; // a slow sweep must not stack up
+    if (this.running) return;
     this.running = true;
     try {
       await this.tokens.sweepExpired();

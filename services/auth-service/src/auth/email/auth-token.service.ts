@@ -43,12 +43,11 @@ export class AuthTokenService {
       where: { id: token.id, consumedAt: null },
       data: { consumedAt: now },
     });
-    if (count !== 1) return null; // lost the race, or already used
+    if (count !== 1) return null;
 
     return token;
   }
 
-  /** Most recent token of a purpose, used to enforce a resend cooldown. */
   async latest(userId: number, purpose: AuthTokenPurpose) {
     return this.prisma.authToken.findFirst({
       where: { userId, purpose },
@@ -56,7 +55,6 @@ export class AuthTokenService {
     });
   }
 
-  // drop expired tokens
   async sweepExpired(now = new Date()): Promise<void> {
     try {
       await this.prisma.authToken.deleteMany({

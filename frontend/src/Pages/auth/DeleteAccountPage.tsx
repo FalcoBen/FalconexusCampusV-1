@@ -5,9 +5,6 @@ import { confirmAccountDeletion } from "../../api/auth/gdprApi";
 
 type Status = "confirm" | "pending" | "success" | "error";
 
-// The token travels in the URL fragment (#token=...), which browsers never
-// send to the server, so it stays out of nginx logs and Referer headers and
-// a mail scanner that pre-fetches the link cannot consume the token.
 export default function DeleteAccountPage() {
   const { t } = useTranslation();
   const { hash } = useLocation();

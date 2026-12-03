@@ -11,7 +11,6 @@ export default function VerifyEmailPage({ mode }: { mode: 'verify' | 'change' })
   const { t } = useTranslation();
   const [status, setStatus] = useState<Status>('pending');
   const [message, setMessage] = useState('');
-  // a ref keeps us from firing two verification requests for the same single-use token.
   const started = useRef(false);
 
   useEffect(() => {

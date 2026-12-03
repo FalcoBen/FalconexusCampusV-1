@@ -8,9 +8,6 @@ interface SessionExpiryModalProps {
   onStaySignedIn: () => Promise<boolean>;
 }
 
-// Non-dismissible warning shown shortly before the session lapses. It offers a
-// single action ("Stay signed in") that rotates the session; ignoring it lets
-// the countdown reach zero, after which the user is redirected to sign-in.
 export function SessionExpiryModal({
   isOpen,
   secondsLeft,

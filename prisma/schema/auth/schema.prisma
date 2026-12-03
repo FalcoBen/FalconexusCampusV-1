@@ -35,7 +35,6 @@ model User {
     passwordHash String?  @map("password_hash")
     role         Role     @default(USER)
     avatarUrl    String?  @map("avatar_url")
-    // nulluntil the email link clicked, signin refuse if this is null
     emailVerifiedAt DateTime? @map("email_verified_at")
     pendingEmail String?  @map("pending_email")
     createdAt    DateTime @default(now()) @map("created_at")
@@ -51,7 +50,6 @@ model User {
     @@schema("auth")
 }
 
-// expiring secret sent by email, ony its sha256 stored 
 model AuthToken {
     id         String           @id @default(uuid())
     userId     Int              @map("user_id")
@@ -99,7 +97,7 @@ model Session {
 model TwoFactor {
   id                      String    @id @default(uuid())
   userId                  Int       @unique @map("user_id")
-  secret                  String    @map("secret") // TOTP secret for the authenticator app
+  secret                  String    @map("secret")
   backupCodes             String[]  @map("backup_codes")
   isEnabled               Boolean   @default(false) @map("is_enabled")
   failedVerificationCount Int       @default(0) @map("failed_verification_count")

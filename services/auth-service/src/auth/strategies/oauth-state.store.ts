@@ -63,7 +63,6 @@ export class CookieStateStore {
     const res = (req as Request & { res?: any }).res;
     const cookieState = req.cookies?.[OAUTH_STATE_COOKIE] as string | undefined;
 
-    // One-shot: whatever the outcome, the cookie is spent.
     res?.clearCookie(OAUTH_STATE_COOKIE, { path: '/' });
 
     const valid =

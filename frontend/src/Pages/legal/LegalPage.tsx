@@ -11,9 +11,6 @@ function LegalLayout({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  // These pages are reachable signed in as well as signed out (the legal
-  // footer sits in the authenticated layout). Sending a signed-in reader to
-  // the sign-in screen is a dead end, so point them back where they came from.
   const { user } = useAuth();
 
   return (

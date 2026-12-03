@@ -5,7 +5,6 @@ import type { Profile } from 'passport-github2';
 import type { OAuthProfile } from '../interfaces/oauth-profile.interface.js';
 import { CookieStateStore } from './oauth-state.store.js';
 
-// passport-github2 is CommonJS; with nodenext a default import is the safest way in.
 const { Strategy } = githubPkg;
 
 @Injectable()
@@ -47,7 +46,6 @@ export class GithubStrategy extends PassportStrategy(Strategy, 'github') {
       verified: boolean;
     }>;
 
-    // console.log('Real emails from GitHub API:', emails);
 
     const primaryVerified = emails.find((e) => e.primary && e.verified);
     const anyVerified = emails.find((e) => e.verified);

@@ -18,7 +18,6 @@ function scalar(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'yes' : 'no';
   if (typeof value === 'number') return String(value);
   if (typeof value === 'string') return value;
-  // Leaves are primitives in practice; anything else is serialized as-is.
   return JSON.stringify(value) ?? '';
 }
 
@@ -43,7 +42,6 @@ function flatten(data: Record<string, unknown>): Row[] {
     rows.push({ section, field: prefix, value: scalar(node) });
   };
 
-  // Top-level sections become the row "section" so the reader sees grouping.
   for (const [section, node] of Object.entries(data)) {
     walk(section, node);
   }

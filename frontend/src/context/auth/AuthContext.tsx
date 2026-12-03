@@ -62,8 +62,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       await axiosInstance.post('/api/auth/signout');
     } catch {
-      // The local session is cleared either way; a failed sign-out request must
-      // not leave a stale user or write an avoidable console error.
     } finally {
       setUser(null);
       setExpiresAt(null);
@@ -71,10 +69,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [navigate]);
 
-  // Any protected API call that comes back 401 means the server no longer
-  // accepts the cookie (expired, revoked, or the timer and the server
-  // disagreed). Bounce to sign-in immediately. The interceptor excludes the
-  // auth endpoints, so a wrong password is not treated as an expired session.
   useEffect(() => {
     const onUnauthorized = () => {
       setUser(null);
@@ -93,7 +87,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');

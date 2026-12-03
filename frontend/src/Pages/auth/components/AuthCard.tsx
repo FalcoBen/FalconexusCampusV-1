@@ -42,7 +42,6 @@ const errorMapping: Record<string, string> = {
 export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  // [fahd] refresh the session to publishes the new userTagId to chat,study.
   const { refresh } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(false);
@@ -52,11 +51,8 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
     password: string;
   } | null>(null);
 
-  // State to track if 2FA code input is required during sign-in
   const [isTwoFactorRequired, setIsTwoFactorRequired] = useState(false);
 
-  // When set, the card is replaced by the "check your inbox" screen. `reason`
-  // only changes the wording (signup vs blocked sign-in).
   const [pendingVerification, setPendingVerification] = useState<{
     email: string;
     reason: 'signup' | 'signin';
@@ -96,7 +92,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
           password,
         });
 
-        // --- 2FA INTERCEPTION CHECK ---
         if (response.data.isTwoFactorRequired) {
           setIsTwoFactorRequired(true);
           return;
@@ -109,8 +104,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
           const data = err.response?.data as
             | { code?: string; message?: string }
             | undefined;
-          // The account exists but the email is not confirmed yet: send the user
-          // to the resend screen instead of showing a bare error.
           if (data?.code === 'EMAIL_NOT_VERIFIED') {
             setPendingVerification({ email, reason: 'signin' });
             return;
@@ -146,10 +139,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
           password,
         });
 
-        // Signup no longer creates a session (the account is inert until the
-        // emailed link is clicked), so there is nothing to refresh here. Show
-        // the "check your inbox" screen instead of pre-filling the sign-in
-        // form.
         setRegisteredCredentials(null);
         setPendingVerification({ email, reason: 'signup' });
       } catch (err: unknown) {
@@ -158,9 +147,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
             | { message?: string | string[] }
             | undefined;
           const status = err.response?.status ?? 0;
-          // A 4xx message is written for the user ("An account with these
-          // details already exists."). A 5xx body says "Internal server
-          // error", which explains nothing.
           const serverMessage = Array.isArray(data?.message)
             ? data.message.join('. ')
             : data?.message;
@@ -217,7 +203,6 @@ export default function AuthCard({ activeTab, onTabChange }: AuthCardProps) {
               </span>
             </div>
 
-            {/* Conditionally render 2FA code verification view or normal forms */}
             {isTwoFactorRequired ? (
               <TwoFactorVerifyForm
                 onSuccess={async () => {

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { resendVerification } from '../../../api/auth/emailApi';
 import { ErrorBanner } from './AuthCard';
 
-// i will set the variable in .env later
 const MAIL_CATCHER_URL = import.meta.env.VITE_MAILPIT_URL ?? '/mailpit/';
 
 type CheckInboxPanelProps = {

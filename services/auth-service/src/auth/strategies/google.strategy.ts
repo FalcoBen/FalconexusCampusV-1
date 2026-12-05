@@ -5,6 +5,16 @@ import type { Profile, VerifyCallback } from 'passport-google-oauth20';
 import type { OAuthProfile } from '../interfaces/oauth-profile.interface.js';
 import { CookieStateStore } from './oauth-state.store.js';
 
+function stripSpaces(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value
+      .filter((v): v is string => typeof v === 'string')
+      .join('')
+      .replace(/\s+/g, '');
+  }
+  return typeof value === 'string' ? value.replace(/\s+/g, '') : '';
+}
+
 @Injectable()
 export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
   constructor() {
@@ -36,8 +46,15 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
       throw new Error('Google account must have an email address');
     }
 
+    const firstName = stripSpaces(profile.name?.givenName);
+    const lastName = stripSpaces(profile.name?.familyName);
+    const fullName =
+      firstName && lastName ? `${firstName}${lastName}` : '';
     const username =
-      profile.displayName || profile.name?.givenName || `google_${profile.id}`;
+      fullName ||
+      stripSpaces(profile.displayName) ||
+      `${firstName}${lastName}` ||
+      `google_${stripSpaces(String(profile.id))}`;
 
     return {
       provider: 'google',

@@ -1,46 +1,61 @@
 import {
   ArgumentsHost,
-  BadRequestException,
   Catch,
-  ConflictException,
-  HttpException,
+  ExceptionFilter,
+  HttpStatus,
   Logger,
-  NotFoundException,
 } from '@nestjs/common';
-import { BaseExceptionFilter } from '@nestjs/core';
-import { prismaErrorCode } from './prisma-errors.js';
+import { Prisma } from '../generated/prisma/client.js';
 
-
-@Catch()
-export class PrismaExceptionFilter extends BaseExceptionFilter {
+@Catch(Prisma.PrismaClientKnownRequestError, Prisma.PrismaClientValidationError)
+export class PrismaExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(PrismaExceptionFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost): void {
-    if (exception instanceof HttpException) {
-      super.catch(exception, host);
+  constructor(_httpAdapter: unknown) {}
+
+  catch(
+    exception:
+      | Prisma.PrismaClientKnownRequestError
+      | Prisma.PrismaClientValidationError,
+    host: ArgumentsHost,
+  ) {
+    if (host.getType() !== 'http') {
       return;
     }
+    const response = host.switchToHttp().getResponse();
 
-    switch (prismaErrorCode(exception)) {
+    if (exception instanceof Prisma.PrismaClientValidationError) {
+      this.logger.warn(`Prisma validation error: ${exception.message}`);
+      return response.status(HttpStatus.BAD_REQUEST).json({
+        statusCode: HttpStatus.BAD_REQUEST,
+        message: 'Invalid query or payload fields.',
+      });
+    }
+
+    switch (exception.code) {
       case 'P2002':
-        this.logger.warn('Unhandled unique constraint violation mapped to 409');
-        super.catch(
-          new ConflictException('That value is already in use'),
-          host,
-        );
-        return;
+        return response.status(HttpStatus.CONFLICT).json({
+          statusCode: HttpStatus.CONFLICT,
+          message: 'A record with this unique value already exists.',
+        });
       case 'P2003':
-        this.logger.warn('Unhandled foreign key violation mapped to 400');
-        super.catch(
-          new BadRequestException('Related record does not exist'),
-          host,
-        );
-        return;
+        return response.status(HttpStatus.BAD_REQUEST).json({
+          statusCode: HttpStatus.BAD_REQUEST,
+          message: 'Invalid reference or foreign key constraint.',
+        });
       case 'P2025':
-        super.catch(new NotFoundException('Record not found'), host);
-        return;
+        return response.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+          statusCode: HttpStatus.NOT_FOUND,
+          message: 'Requested record was not found.',
+        });
       default:
-        super.catch(exception, host);
+        this.logger.warn(
+          `Prisma error ${exception.code}: ${exception.message}`,
+        );
+        return response.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+          statusCode: HttpStatus.BAD_REQUEST,
+          message: 'Database request failed.',
+        });
     }
   }
 }
